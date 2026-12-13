@@ -49,8 +49,9 @@ variant of the code that the tests must catch.
 and any subclass whose `template_name` is one of these. Also `RenderableMixin.render`
 (and its `__str__`/`__html__`) for:
 
-- the default form layout: `{{ form }}`, `form.as_div()`, `form.render()` (`div.html`) and
-  `{{ field.as_field_group }}` (`field.html`). These print `BoundField`s, error lists and
+- the form layouts: `{{ form }}`, `form.as_div()`, `form.render()` (`div.html`),
+  `form.as_p()`/`as_table()`/`as_ul()` (`p.html`, `table.html`, `ul.html`; django-allauth
+  uses `as_p`) and `{{ field.as_field_group }}` (`field.html`). These print `BoundField`s, error lists and
   method results through Django's own `render_value_in_context()`, so whatever those
   return is printed exactly as stock prints it;
 - `BoundField.label_tag()`/`legend_tag()` (`django/forms/label.html`);
@@ -89,7 +90,8 @@ renderer's `.strip()`. The fast path falls back to stock rendering when any of t
   aren't dicts, and `ErrorList` subclasses also fall back.
 - In the form layout: a field's `BoundField` isn't exactly `django.forms.BoundField` (the
   template engine tries `field["css_classes"]` before the attribute, and a subclass may
-  answer), or `Form.get_context()` returns keys other than stock's. The layout looks values up
+  answer), or `Form.get_context()` returns keys other than stock's. `as_p()`, `as_table()` and
+  `as_ul()` also fall back when a field's error list is callable (their templates print it). The layout looks values up
   the way the engine does: attribute, then a call if callable (`alters_data` and
   `do_not_call_in_templates` respected); an exception with `silent_variable_failure`
   prints `""`. All structural checks run before any method is called, so a form never
@@ -100,7 +102,7 @@ every `setting_changed` and every autoreload `file_changed`.
 
 `ClearableFileInput`, `MultiWidget`/`SplitDateTimeWidget` outside the admin, the admin's
 `RelatedFieldWidgetWrapper` and `AdminURLFieldWidget`, iterating a radio field's subwidgets
-(`{% for radio in form.pick %}`), `as_p()`/`as_table()`/`as_ul()`, formset management
+(`{% for radio in form.pick %}`), formset management
 forms' layout and the admin's fieldset templates still render through templates.
 
 ### 2. Date formatting (`DATES`)
@@ -263,7 +265,7 @@ skipped unless it is installed.
   to stock at stock speed. Calling `cached.Loader.reset()` by hand without
   `file_changed` is still not noticed.
 - Not covered yet: `ClearableFileInput`, `MultiWidget`, the admin's related-object wrapper,
-  `as_p()`/`as_table()`/`as_ul()`, non-empty error lists, the Jinja2 renderer, `floatformat`, and
+  non-empty error lists, the Jinja2 renderer, `floatformat`, and
   grouping in `numberformat` (`localize(Decimal)` with grouping is slightly slower than stock
   today: it checks, then falls back).
 
