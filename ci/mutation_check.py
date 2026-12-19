@@ -277,6 +277,12 @@ MUTATIONS = {
         "            pass",
         "tests/unit/test_numbers.py",
     ),
+    "P1 callable per-field errors not detected": (
+        "widgets.py",
+        "        if field_errors and callable(item[1]):",
+        "        if False:",
+        "tests/unit/test_form_templates.py",
+    ),
     # --- version gate and startup self-test -------------------------------------
     "G1 untested Django patched anyway": (
         "__init__.py",

@@ -33,6 +33,9 @@ def assert_fast(fn):
 
 _LAYOUT = {
     fast_widgets.FORM_DIV,
+    fast_widgets.FORM_P,
+    fast_widgets.FORM_TABLE,
+    fast_widgets.FORM_UL,
     fast_widgets.FIELD,
     fast_widgets.LABEL,
     fast_widgets.RADIO,
@@ -593,8 +596,16 @@ FORMS = {
 @pytest.mark.parametrize("make", FORMS.values(), ids=FORMS.keys())
 @pytest.mark.parametrize(
     "render",
-    [str, lambda f: f.as_div(), lambda f: f.render(), lambda f: f.__html__()],
-    ids=["str", "as_div", "render", "__html__"],
+    [
+        str,
+        lambda f: f.as_div(),
+        lambda f: f.render(),
+        lambda f: f.__html__(),
+        lambda f: f.as_p(),
+        lambda f: f.as_table(),
+        lambda f: f.as_ul(),
+    ],
+    ids=["str", "as_div", "render", "__html__", "as_p", "as_table", "as_ul"],
 )
 def test_form_layout_identical_and_fast(make, render):
     assert_covered_fast(lambda: render(make()))
@@ -609,7 +620,10 @@ def test_as_field_group_identical_and_fast(name):
 def test_form_in_a_template_identical_and_fast():
     from django.template import engines
 
-    t = engines["django"].from_string("<form>{{ form }}</form>{{ form.name.as_field_group }}")
+    t = engines["django"].from_string(
+        "<form>{{ form }}</form>{{ form.name.as_field_group }}"
+        "{{ form.as_p }}<table>{{ form.as_table }}</table><ul>{{ form.as_ul }}</ul>"
+    )
     assert_covered_fast(lambda: t.render({"form": FORMS["bound-invalid"]()}))
 
 
@@ -659,6 +673,26 @@ def test_callable_form_errors_fall_back():
     assert "called &lt;&amp;&gt;" in out[1]
 
 
+class CallableFieldErrors(LayoutForm):
+    """`{% for field, errors in fields %}{{ errors }}` calls a callable."""
+
+    def get_context(self):
+        context = super().get_context()
+        context["fields"] = [(bf, lambda: "called <&>") for bf, _ in context["fields"]]
+        return context
+
+
+@pytest.mark.parametrize("method", ["as_p", "as_table", "as_ul"])
+def test_callable_field_errors_fall_back(method):
+    out = assert_falls_back(lambda: getattr(CallableFieldErrors(), method)())
+    assert "called &lt;&amp;&gt;" in out[1]
+
+
+def test_callable_field_errors_unused_by_div_stay_fast():
+    # div.html never prints the per-field errors, so it doesn't call them.
+    assert_covered_fast(lambda: CallableFieldErrors().as_div())
+
+
 def test_silent_variable_failure_prints_nothing():
     from django.core.exceptions import ObjectDoesNotExist
 
@@ -701,6 +735,9 @@ def test_alters_data_and_do_not_call_in_templates():
 def test_form_layout_override_falls_back(tmp_path):
     for path, fn in [
         ("django/forms/div.html", lambda: str(LayoutForm())),
+        ("django/forms/p.html", lambda: LayoutForm().as_p()),
+        ("django/forms/table.html", lambda: LayoutForm().as_table()),
+        ("django/forms/ul.html", lambda: LayoutForm().as_ul()),
         ("django/forms/field.html", lambda: LayoutForm()["name"].as_field_group()),
         ("django/forms/widgets/input_option.html", lambda: str(LayoutForm()["pick"])),
     ]:

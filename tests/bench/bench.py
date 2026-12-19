@@ -147,6 +147,8 @@ def main():
         compare("BoundField.label_tag", bound.label_tag, int(20000 * scale)),
         compare("RadioSelect.render, 4 options", lambda: radio.render("r", 2), int(5000 * scale)),
         compare("str(form), 8 fields", lambda: str(ContactForm()), int(1000 * scale)),
+        compare("form.as_p(), 8 fields", lambda: ContactForm().as_p(), int(1000 * scale)),
+        compare("form.as_table(), 8 fields", lambda: ContactForm().as_table(), int(1000 * scale)),
         compare("str(ErrorList()) (empty)", lambda: str(ErrorList()), int(50000 * scale)),
         compare(
             "dateformat.format 'Y-m-d H:i'",

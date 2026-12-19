@@ -11,6 +11,8 @@ output, newlines included; the renderer's `.strip()` is applied last):
 
 * the <input> family, `select.html` (+ `select_option.html`), `textarea.html`;
 * the admin's `date.html`/`time.html` wrappers and `split_datetime.html`;
+* the form layouts `div.html` (`{{ form }}`), `p.html`, `table.html`, `ul.html`
+  and `field.html`;
 * `django/forms/label.html` (`BoundField.label_tag`) and the error-list
   templates for an *empty* `ErrorList` (both via `RenderableMixin.render`).
 
@@ -75,6 +77,9 @@ RADIO_OPTION = "django/forms/widgets/radio_option.html"
 CHECKBOX_OPTION = "django/forms/widgets/checkbox_option.html"
 INPUT_OPTION = "django/forms/widgets/input_option.html"
 FORM_DIV = "django/forms/div.html"
+FORM_P = "django/forms/p.html"
+FORM_TABLE = "django/forms/table.html"
+FORM_UL = "django/forms/ul.html"
 FIELD = "django/forms/field.html"
 LABEL = "django/forms/label.html"
 FORM_ATTRS = "django/forms/attrs.html"
@@ -165,6 +170,85 @@ INPUT_OPTION_SOURCE = (
     'for="{{ widget.attrs.id }}"{% endif %}>{% endif %}'
     '{% include "django/forms/widgets/input.html" %}'
     "{% if widget.wrap_label %} {{ widget.label }}</label>{% endif %}\n"
+)
+FORM_P_SOURCE = (
+    "{{ errors }}\n"
+    "{% if errors and not fields %}\n"
+    "  <p>{% for field in hidden_fields %}{{ field }}{% endfor %}</p>\n"
+    "{% endif %}\n"
+    "{% for field, errors in fields %}\n"
+    "  {{ errors }}\n"
+    '  <p{% with classes=field.css_classes %}{% if classes %} class="{{ classes }}"{% endif %}{% endwith %}>\n'
+    "    {% if field.label %}{{ field.label_tag }}{% endif %}\n"
+    "    {{ field }}\n"
+    "    {% if field.help_text %}\n"
+    '      <span class="helptext"{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text|safe }}</span>\n'
+    "    {% endif %}\n"
+    "    {% if forloop.last %}\n"
+    "      {% for field in hidden_fields %}{{ field }}{% endfor %}\n"
+    "    {% endif %}\n"
+    "  </p>\n"
+    "{% endfor %}\n"
+    "{% if not fields and not errors %}\n"
+    "  {% for field in hidden_fields %}{{ field }}{% endfor %}\n"
+    "{% endif %}\n"
+)
+FORM_TABLE_SOURCE = (
+    "{% if errors %}\n"
+    "  <tr>\n"
+    '    <td colspan="2">\n'
+    "      {{ errors }}\n"
+    "      {% if not fields %}\n"
+    "        {% for field in hidden_fields %}{{ field }}{% endfor %}\n"
+    "      {% endif %}\n"
+    "    </td>\n"
+    "  </tr>\n"
+    "{% endif %}\n"
+    "{% for field, errors in fields %}\n"
+    '  <tr{% with classes=field.css_classes %}{% if classes %} class="{{ classes }}"{% endif %}{% endwith %}>\n'
+    "    <th>{% if field.label %}{{ field.label_tag }}{% endif %}</th>\n"
+    "    <td>\n"
+    "      {{ errors }}\n"
+    "      {{ field }}\n"
+    "      {% if field.help_text %}\n"
+    "        <br>\n"
+    '        <span class="helptext"{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text|safe }}</span>\n'
+    "      {% endif %}\n"
+    "      {% if forloop.last %}\n"
+    "        {% for field in hidden_fields %}{{ field }}{% endfor %}\n"
+    "      {% endif %}\n"
+    "    </td>\n"
+    "  </tr>\n"
+    "{% endfor %}\n"
+    "{% if not fields and not errors %}\n"
+    "  {% for field in hidden_fields %}{{ field }}{% endfor %}\n"
+    "{% endif %}\n"
+)
+FORM_UL_SOURCE = (
+    "{% if errors %}\n"
+    "  <li>\n"
+    "    {{ errors }}\n"
+    "  {% if not fields %}\n"
+    "    {% for field in hidden_fields %}{{ field }}{% endfor %}\n"
+    "  {% endif %}\n"
+    "  </li>\n"
+    "{% endif %}\n"
+    "{% for field, errors in fields %}\n"
+    '  <li{% with classes=field.css_classes %}{% if classes %} class="{{ classes }}"{% endif %}{% endwith %}>\n'
+    "    {{ errors }}\n"
+    "    {% if field.label %}{{ field.label_tag }}{% endif %}\n"
+    "    {{ field }}\n"
+    "    {% if field.help_text %}\n"
+    '      <span class="helptext"{% if field.auto_id %} id="{{ field.auto_id }}_helptext"{% endif %}>{{ field.help_text|safe }}</span>\n'
+    "    {% endif %}\n"
+    "    {% if forloop.last %}\n"
+    "      {% for field in hidden_fields %}{{ field }}{% endfor %}\n"
+    "    {% endif %}\n"
+    "  </li>\n"
+    "{% endfor %}\n"
+    "{% if not fields and not errors %}\n"
+    "  {% for field in hidden_fields %}{{ field }}{% endfor %}\n"
+    "{% endif %}\n"
 )
 FORM_DIV_SOURCE = (
     "{{ errors }}\n"
@@ -293,6 +377,9 @@ _SOURCES = {
     CHECKBOX_OPTION: OPTION_WRAPPER_SOURCE,
     INPUT_OPTION: INPUT_OPTION_SOURCE,
     FORM_DIV: FORM_DIV_SOURCE,
+    FORM_P: FORM_P_SOURCE,
+    FORM_TABLE: FORM_TABLE_SOURCE,
+    FORM_UL: FORM_UL_SOURCE,
     FIELD: FIELD_SOURCE,
     LABEL: LABEL_SOURCE,
     FORM_ATTRS: FORM_ATTRS_SOURCE,
@@ -318,6 +405,9 @@ _ALL_CHAINS = {
         for name in (RADIO, CHECKBOX_SELECT, ADMIN_RADIO)
     },
     FORM_DIV: (FORM_DIV,),  # field.html is rendered by as_field_group(), not included
+    FORM_P: (FORM_P,),
+    FORM_TABLE: (FORM_TABLE,),
+    FORM_UL: (FORM_UL,),
     FIELD: (FIELD,),
     LABEL: (LABEL, FORM_ATTRS),
     ERRORS: (ERRORS, ERRORS_UL),
@@ -737,23 +827,34 @@ def _lookup(obj, name):
     return v
 
 
+def _form_context_ok(errors, fields, hidden_fields, *, field_errors):
+    """The structure the form layout templates iterate, checked before anything
+    with side effects runs (so a fallback never repeats one)."""
+    if type(fields) is not list or type(hidden_fields) is not list or callable(errors):
+        return False
+    for item in fields:
+        if type(item) is not tuple or len(item) != 2 or type(item[0]) is not _BOUND_FIELD:
+            return False
+        # `{% for field, errors in fields %}{{ errors }}`: a callable would be called.
+        if field_errors and callable(item[1]):
+            return False
+    return True
+
+
 def _form_div(context):
     """django/forms/div.html (Form.__str__, as_div())"""
     errors = context["errors"]
     fields = context["fields"]
     hidden_fields = context["hidden_fields"]
-    if type(fields) is not list or type(hidden_fields) is not list or callable(errors):
+    if not _form_context_ok(errors, fields, hidden_fields, field_errors=False):
         return None
-    for item in fields:
-        if type(item) is not tuple or len(item) != 2 or type(item[0]) is not _BOUND_FIELD:
-            return None
     # From here on, always a result.
     parts = [_print(errors), "\n"]
     if errors and not fields:
         parts += ("\n  <div>", *map(_print, hidden_fields), "</div>\n")
     parts.append("\n")
     last = len(fields) - 1
-    for i, (bf, _) in enumerate(fields):  # ty: ignore[not-iterable] - 2-tuples, checked above
+    for i, (bf, _) in enumerate(fields):
         parts.append("\n  <div")
         classes = _lookup(bf, "css_classes")
         if classes:
@@ -762,6 +863,108 @@ def _form_div(context):
         if i == last:
             parts += ("\n      ", *map(_print, hidden_fields), "\n    ")
         parts.append("\n</div>\n")
+    parts.append("\n")
+    if not fields and not errors:
+        parts += ("\n  ", *map(_print, hidden_fields), "\n")
+    parts.append("\n")
+    return "".join(parts)
+
+
+class _Layout:
+    """The literal text around each piece of p.html, table.html and ul.html.
+    `errors_*` wrap the form's own errors (p.html prints them bare instead)."""
+
+    def __init__(self, **parts):
+        self.__dict__.update(parts)
+
+
+_P = _Layout(
+    errors_open=None,
+    hidden_only=("\n  <p>", "</p>\n"),
+    row_open="\n  ",
+    row_errors_after="\n  <p",
+    row_tag_end=">\n    ",
+    label=("", "\n    "),
+    field_after="\n    ",
+    help=("\n      ", "\n    "),
+    after_help="\n    ",
+    last=("\n      ", "\n    "),
+    row_close="\n  </p>\n",
+)
+_TABLE = _Layout(
+    errors_open=('\n  <tr>\n    <td colspan="2">\n      ', "\n      "),
+    errors_hidden=("\n        ", "\n      "),
+    errors_close="\n    </td>\n  </tr>\n",
+    row_open="\n  <tr",
+    row_tag_end=">\n    <th>",
+    label=("", "</th>\n    <td>\n      "),
+    field_after="\n      ",
+    help=("\n        <br>\n        ", "\n      "),
+    after_help="\n      ",
+    last=("\n        ", "\n      "),
+    row_close="\n    </td>\n  </tr>\n",
+)
+_UL = _Layout(
+    errors_open=("\n  <li>\n    ", "\n  "),
+    errors_hidden=("\n    ", "\n  "),
+    errors_close="\n  </li>\n",
+    row_open="\n  <li",
+    row_tag_end=">\n    ",
+    label=("", "\n    "),
+    field_after="\n    ",
+    help=("\n      ", "\n    "),
+    after_help="\n    ",
+    last=("\n      ", "\n    "),
+    row_close="\n  </li>\n",
+)
+_FORM_KEYS = frozenset({"form", "fields", "hidden_fields", "errors"})
+
+
+def _form_rows(context, layout):
+    """django/forms/p.html, table.html, ul.html (as_p(), as_table(), as_ul())"""
+    errors = context["errors"]
+    fields = context["fields"]
+    hidden_fields = context["hidden_fields"]
+    if not _form_context_ok(errors, fields, hidden_fields, field_errors=True):
+        return None
+    # From here on, always a result.
+    parts = []
+    if layout.errors_open is None:  # p.html
+        parts += (_print(errors), "\n")
+        if errors and not fields:
+            parts += (layout.hidden_only[0], *map(_print, hidden_fields), layout.hidden_only[1])
+    elif errors:
+        parts += (layout.errors_open[0], _print(errors), layout.errors_open[1])
+        if not fields:
+            parts += (layout.errors_hidden[0], *map(_print, hidden_fields), layout.errors_hidden[1])
+        parts.append(layout.errors_close)
+    parts.append("\n")
+    last = len(fields) - 1
+    for i, (bf, field_errors) in enumerate(fields):
+        parts.append(layout.row_open)
+        if layout.errors_open is None:  # p.html prints the field's errors before <p>
+            parts += (_print(field_errors), layout.row_errors_after)
+        classes = _lookup(bf, "css_classes")
+        if classes:
+            parts += (' class="', _print(classes), '"')
+        parts.append(layout.row_tag_end)
+        if layout is _UL:
+            parts += (_print(field_errors), "\n    ")
+        if _lookup(bf, "label"):
+            parts.append(_print(_lookup(bf, "label_tag")))
+        parts.append(layout.label[1])
+        if layout is _TABLE:
+            parts += (_print(field_errors), "\n      ")
+        parts += (_print(bf), layout.field_after)
+        if _lookup(bf, "help_text"):
+            parts += (layout.help[0], '<span class="helptext"')
+            if _lookup(bf, "auto_id"):
+                parts += (' id="', _print(_lookup(bf, "auto_id")), '_helptext"')
+            parts += (">", _print(_safe(_lookup(bf, "help_text"))), "</span>", layout.help[1])
+        parts.append(layout.after_help)
+        if i == last:
+            parts += (layout.last[0], *map(_print, hidden_fields), layout.last[1])
+        parts.append(layout.row_close)
     parts.append("\n")
     if not fields and not errors:
         parts += ("\n  ", *map(_print, hidden_fields), "\n")
@@ -938,6 +1141,9 @@ _RAW = {
     CHECKBOX_SELECT: _widget(_multiple_input),
     ADMIN_RADIO: _widget(_multiple_input),
     FORM_DIV: _form_div,
+    FORM_P: lambda context: _form_rows(context, _P),
+    FORM_TABLE: lambda context: _form_rows(context, _TABLE),
+    FORM_UL: lambda context: _form_rows(context, _UL),
     FIELD: _field,
     LABEL: _label_tag,
     ERRORS: _empty_errors,
@@ -946,7 +1152,7 @@ _RAW = {
 _CONTEXT_KEYS = {
     **dict.fromkeys(_RAW, _W),
     ADMIN_SPLIT: frozenset({"widget", "date_label", "time_label"}),
-    FORM_DIV: frozenset({"form", "fields", "hidden_fields", "errors"}),
+    **dict.fromkeys((FORM_DIV, FORM_P, FORM_TABLE, FORM_UL), _FORM_KEYS),
     FIELD: frozenset({"field"}),
     LABEL: frozenset({"field", "label", "attrs", "use_tag", "tag"}),
     ERRORS: frozenset({"errors", "error_class"}),
