@@ -6,6 +6,14 @@ dj-fresco does **not** replace the template engine. It patches a few hot pieces 
 rendering of the built-in form widgets, labels and empty error lists, `dateformat`, and number localisation. Your existing templates, forms and admin
 get faster without code changes.
 
+## Getting started
+
+dj-fresco isn't on PyPI yet, so install it from GitHub:
+
+```bash
+pip install git+https://github.com/adamghill/dj-fresco.git
+```
+
 ```python
 INSTALLED_APPS = [
     ...,
@@ -13,8 +21,11 @@ INSTALLED_APPS = [
 ]
 ```
 
-Prototype status: `tests/unit` passes on Django 5.2, 6.0 and 6.1 with Python 3.14. Django's own
-6.1.4 test suite also passes with the library installed. Not released.
+That's the only setup. Each fast path can be turned off: see [Switches](#switches).
+
+**Prototype.** CI runs the tests on Python 3.11 to 3.14 with Django 5.2, 6.0 and 6.1. With
+dj-fresco installed, Django's own test suite has no failures that stock doesn't also have, on
+5.2.20, 6.0.11 and 6.1.4.
 
 ## The identity contract
 

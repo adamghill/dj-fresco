@@ -62,8 +62,8 @@ MUTATIONS = {
     ),
     "M8 False attrs rendered": (
         "widgets.py",
-        "        if v is False:\n            continue",
-        "        if v is None and False:\n            continue",
+        "        if raw_v is False:\n            continue",
+        "        if raw_v is None and False:\n            continue",
         # Deterministic first: the fuzzer finds it, but not on every run (an
         # unsupported value anywhere in a random attrs dict sends it to stock).
         "tests/unit/test_widgets.py tests/unit/test_form_templates.py tests/unit/test_fuzz_widgets.py",
