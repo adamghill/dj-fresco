@@ -290,37 +290,25 @@ MUTATIONS = {
         "        if isinstance(text, str):\n            return django_html.escape(text)",
         "tests/unit/test_escaping.py",
     ),
-    "E2 format_html arguments not escaped": (
-        "escaping.py",
-        "        args_safe = map(django_html.conditional_escape, args)",
-        "        args_safe = args",
-        "tests/unit/test_escaping.py",
-    ),
-    "E3 str subclass accepted by mark_safe": (
+    "E2 str subclass accepted by mark_safe": (
         "escaping.py",
         "        if t is str:\n            return SafeString(s)",
         "        if isinstance(s, str):\n            return SafeString(s)",
         "tests/unit/test_escaping.py",
     ),
-    "E4 replaced django.utils.html.escape ignored": (
+    "E3 replaced django.utils.html.escape ignored": (
         "escaping.py",
         "            return django_html.escape(text)",
         "            return escape(text)",
         "tests/unit/test_escaping.py",
     ),
-    "E5 escape keeps an already safe string": (
+    "E4 escape keeps an already safe string": (
         "escaping.py",
         "        return SafeString(html.escape(text))",
         "        return text if t is SafeString else SafeString(html.escape(text))",
         "tests/unit/test_escaping.py",
     ),
-    "E6 any format string type accepted": (
-        "escaping.py",
-        "    if _ON and args and not kwargs and type(format_string) is str:",
-        "    if _ON and args and not kwargs:",
-        "tests/unit/test_escaping.py",
-    ),
-    "E7 replacements not named after stock": (
+    "E5 replacements not named after stock": (
         "escaping.py",
         "    return lambda fn: functools.update_wrapper(fn, stock)",
         "    return lambda fn: fn",
@@ -341,7 +329,7 @@ MUTATIONS = {
     ),
     "G3 stock side rendered with fast paths on": (
         "selfcheck.py",
-        "    widgets._ON = dates._ON = numbers._ON = False",
+        "    widgets._ON = dates._ON = numbers._ON = escaping._ON = False",
         "    pass",
         "tests/unit/test_selfcheck.py",
     ),

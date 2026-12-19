@@ -1,4 +1,4 @@
-"""escape(), conditional_escape(), format_html() and mark_safe() vs stock."""
+"""escape(), conditional_escape() and mark_safe() vs stock, and format_html() on top of them."""
 
 import contextlib
 import pickle
@@ -170,7 +170,7 @@ def test_format_html_join_and_templates():
 @contextlib.contextmanager
 def count_stock_calls():
     calls = []
-    names = ["STOCK_ESCAPE", "STOCK_CONDITIONAL_ESCAPE", "STOCK_FORMAT_HTML", "STOCK_MARK_SAFE"]
+    names = ["STOCK_ESCAPE", "STOCK_CONDITIONAL_ESCAPE", "STOCK_MARK_SAFE"]
 
     def spy(name, real):
         def wrapper(*args, **kwargs):
@@ -209,7 +209,7 @@ def test_other_types_go_to_stock(name, key):
 # --- looking like Django's functions ------------------------------------------------
 
 
-@pytest.mark.parametrize("name", ["escape", "conditional_escape", "format_html"])
+@pytest.mark.parametrize("name", ["escape", "conditional_escape"])
 def test_a_replaced_function_is_used(name):
     """Stock looks these up in django.utils.html on every call."""
 
@@ -220,7 +220,7 @@ def test_a_replaced_function_is_used(name):
     assert_same_as_stock(run)
 
 
-@pytest.mark.parametrize("name", [*NAMES, "format_html"])
+@pytest.mark.parametrize("name", NAMES)
 def test_name_module_and_pickle_are_djangos(name):
     fn = call(name)
     assert fn is getattr(escaping, name)

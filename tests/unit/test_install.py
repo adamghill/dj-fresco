@@ -17,7 +17,6 @@ REPLACEMENTS = {
     numbers.format,
     escaping.escape,
     escaping.conditional_escape,
-    escaping.format_html,
     escaping.mark_safe,
 }
 
@@ -33,7 +32,6 @@ PATCH_POINTS = [
     (template_base, "conditional_escape"),
     (html, "escape"),
     (html, "conditional_escape"),
-    (html, "format_html"),
     (html, "mark_safe"),
     (safestring, "mark_safe"),
 ]

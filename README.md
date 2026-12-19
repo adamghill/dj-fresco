@@ -142,6 +142,17 @@ stock runs and fills it. `numberformat.format` takes a direct path for non-group
 cached. Grouping, non-finite values, exponent floats and huge values all go to stock.
 The gain here is small.
 
+### 4. Escaping (`ESCAPING`)
+
+`escape()`, `conditional_escape()` and `mark_safe()` return straight away for a plain `str` or a
+`SafeString`. Stock checks every argument for lazy strings first, which takes longer than the
+escaping. `format_html()`, `{{ variables }}` in templates and the admin's changelist cells all
+call these. The escaping itself is still Python's `html.escape()`. Every other type goes to
+stock: lazy strings, `str` subclasses, objects with `__html__`, numbers and `None`.
+
+Only Django's own modules are rebound. Code that ran `from django.utils.html import escape`
+before dj-fresco was installed keeps stock's function.
+
 ## Switches
 
 ```python
@@ -150,6 +161,7 @@ DJ_FRESCO = {
     "WIDGETS": True,
     "DATES": True,
     "NUMBERS": True,
+    "ESCAPING": True,
     "IGNORE_TEST_INSTRUMENTATION": False,
     "ALLOW_UNTESTED_DJANGO": False,  # True: switch on under an untested Django version
 }
@@ -220,9 +232,9 @@ These timings give each feature's share of the changelist, in ms per request:
 | `WIDGETS` only | 11.8 |
 | `DATES` only | 16.4 |
 | `NUMBERS` only | 17.0 |
-| all three | 11.4 |
+| `WIDGETS`, `DATES` and `NUMBERS` | 11.4 |
 
-With all three installed, the changelist renders no input-widget templates at all. Stock renders 300
+With `WIDGETS` on, the changelist renders no input-widget templates at all. Stock renders 300
 per request. The rest of the request time is spread thinly across Django's admin code (`items_for_result`,
 `lookup_field`, `format_html`, URL reversing).
 
