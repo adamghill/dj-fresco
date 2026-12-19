@@ -4,10 +4,10 @@ from django.forms import widgets as widgets_mod
 from django.template import base as template_base
 from django.template import defaultfilters
 from django.test.utils import override_settings
-from django.utils import dateformat, formats, numberformat
+from django.utils import dateformat, formats, html, numberformat, safestring
 
 import dj_fresco
-from dj_fresco import dates, numbers, widgets
+from dj_fresco import dates, escaping, numbers, widgets
 
 REPLACEMENTS = {
     widgets.render,
@@ -15,6 +15,10 @@ REPLACEMENTS = {
     dates.time_format,
     numbers.number_format,
     numbers.format,
+    escaping.escape,
+    escaping.conditional_escape,
+    escaping.format_html,
+    escaping.mark_safe,
 }
 
 PATCH_POINTS = [
@@ -26,6 +30,12 @@ PATCH_POINTS = [
     (formats, "number_format"),
     (numberformat, "format"),
     (template_base, "localize"),
+    (template_base, "conditional_escape"),
+    (html, "escape"),
+    (html, "conditional_escape"),
+    (html, "format_html"),
+    (html, "mark_safe"),
+    (safestring, "mark_safe"),
 ]
 
 
@@ -46,6 +56,9 @@ def test_uninstall_restores_every_patched_attribute():
     assert during[defaultfilters, "format"] is dates.format
     assert during[formats, "number_format"] is numbers.number_format
     assert during[numberformat, "format"] is numbers.format
+    assert during[html, "escape"] is escaping.escape
+    assert during[template_base, "conditional_escape"] is escaping.conditional_escape
+    assert during[safestring, "mark_safe"] is escaping.mark_safe
     dj_fresco.uninstall()
     assert snapshot() == before
     assert not dj_fresco.is_installed()
@@ -70,12 +83,13 @@ def test_enabled_false_is_a_no_op():
 
 
 def test_per_feature_switches():
-    with override_settings(DJ_FRESCO={"WIDGETS": False, "NUMBERS": False}):
+    with override_settings(DJ_FRESCO={"WIDGETS": False, "NUMBERS": False, "ESCAPING": False}):
         assert dj_fresco.stats()["features"] == ["DATES"]
         assert widgets_mod.Widget.__dict__["render"] is widgets._STOCK_WIDGET_RENDER
         assert dateformat.format is dates.format
         assert formats.number_format is numbers.STOCK_NUMBER_FORMAT
-    assert dj_fresco.stats()["features"] == ["DATES", "NUMBERS", "WIDGETS"]
+        assert html.escape is escaping.STOCK_ESCAPE
+    assert dj_fresco.stats()["features"] == ["DATES", "ESCAPING", "NUMBERS", "WIDGETS"]
 
 
 def test_replacements_left_behind_behave_as_stock():

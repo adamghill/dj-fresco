@@ -283,6 +283,49 @@ MUTATIONS = {
         "        if False:",
         "tests/unit/test_form_templates.py",
     ),
+    # --- escaping ------------------------------------------------------------------
+    "E1 str subclass accepted by conditional_escape": (
+        "escaping.py",
+        "        if t is str:\n            return django_html.escape(text)",
+        "        if isinstance(text, str):\n            return django_html.escape(text)",
+        "tests/unit/test_escaping.py",
+    ),
+    "E2 format_html arguments not escaped": (
+        "escaping.py",
+        "        args_safe = map(django_html.conditional_escape, args)",
+        "        args_safe = args",
+        "tests/unit/test_escaping.py",
+    ),
+    "E3 str subclass accepted by mark_safe": (
+        "escaping.py",
+        "        if t is str:\n            return SafeString(s)",
+        "        if isinstance(s, str):\n            return SafeString(s)",
+        "tests/unit/test_escaping.py",
+    ),
+    "E4 replaced django.utils.html.escape ignored": (
+        "escaping.py",
+        "            return django_html.escape(text)",
+        "            return escape(text)",
+        "tests/unit/test_escaping.py",
+    ),
+    "E5 escape keeps an already safe string": (
+        "escaping.py",
+        "        return SafeString(html.escape(text))",
+        "        return text if t is SafeString else SafeString(html.escape(text))",
+        "tests/unit/test_escaping.py",
+    ),
+    "E6 any format string type accepted": (
+        "escaping.py",
+        "    if _ON and args and not kwargs and type(format_string) is str:",
+        "    if _ON and args and not kwargs:",
+        "tests/unit/test_escaping.py",
+    ),
+    "E7 replacements not named after stock": (
+        "escaping.py",
+        "    return lambda fn: functools.update_wrapper(fn, stock)",
+        "    return lambda fn: fn",
+        "tests/unit/test_escaping.py",
+    ),
     # --- version gate and startup self-test -------------------------------------
     "G1 untested Django patched anyway": (
         "__init__.py",

@@ -19,7 +19,7 @@ from decimal import Decimal
 
 from django.apps import apps
 
-from . import dates, numbers, widgets
+from . import conf, dates, escaping, numbers, widgets
 
 # feature -> None (passed, or off for another reason so not tested), or a
 # description of the first differing case. Kept for the life of the process.
@@ -32,13 +32,19 @@ def run(features):
         # Switched off by an earlier run: switch it back on to test it again.
         if results.pop(feature, None) is not None:
             _enable(feature)
-    checks = {"WIDGETS": _widget_cases, "DATES": _date_cases, "NUMBERS": _number_cases}
+    checks = {
+        "WIDGETS": _widget_cases,
+        "DATES": _date_cases,
+        "NUMBERS": _number_cases,
+        "ESCAPING": _escaping_cases,
+    }
     switches = {
         "WIDGETS": _widgets_switch,
         "DATES": _module_switch(dates),
         "NUMBERS": _module_switch(numbers),
+        "ESCAPING": _module_switch(escaping),
     }
-    for feature in ("WIDGETS", "DATES", "NUMBERS"):
+    for feature in conf.FEATURES:
         if feature not in features:
             continue
         if not switches[feature]():
@@ -59,7 +65,7 @@ def reapply():
 
 
 def _first_difference(cases):
-    # All three switches off for the stock side: a stock form render calls
+    # Every switch off for the stock side: a stock form render calls
     # Widget.render and number_format, which must be stock too.
     for label, fn in cases:
         fast = _outcome(fn)
@@ -73,25 +79,24 @@ def _first_difference(cases):
     return None
 
 
+_MODULES = {"DATES": dates, "NUMBERS": numbers, "ESCAPING": escaping}
+
+
 def _disable(feature, failure):
     reason = f"startup self-test differed from stock ({failure})"
     if feature == "WIDGETS":
         widgets.disable()
         widgets.disabled_reason = reason
-    elif feature == "DATES":
-        dates._ON = False
     else:
-        numbers._ON = False
+        _MODULES[feature]._ON = False
 
 
 def _enable(feature):
     if feature == "WIDGETS":
         widgets._ON = True
         widgets.disabled_reason = None
-    elif feature == "DATES":
-        dates._ON = True
     else:
-        numbers._ON = True
+        _MODULES[feature]._ON = True
 
 
 def _widgets_switch():
@@ -103,13 +108,13 @@ def _module_switch(module):
 
 
 def _all_off():
-    saved = (widgets._ON, dates._ON, numbers._ON)
-    widgets._ON = dates._ON = numbers._ON = False
+    saved = (widgets._ON, dates._ON, numbers._ON, escaping._ON)
+    widgets._ON = dates._ON = numbers._ON = escaping._ON = False
     return saved
 
 
 def _restore(saved):
-    widgets._ON, dates._ON, numbers._ON = saved
+    widgets._ON, dates._ON, numbers._ON, escaping._ON = saved
 
 
 def _outcome(fn):
@@ -271,4 +276,22 @@ def _number_cases():
                     lambda v=v, p=pos: numberformat.format(v, ".", p, 3, ",", force_grouping=False),
                 )
             )
+    return cases
+
+
+def _escaping_cases():
+    from django.utils import html, safestring
+    from django.utils.functional import lazystr
+
+    safe = safestring.SafeString("<i>&amp;</i>")
+    values = {"str": _TEXT, "safe": safe, "lazy": lazystr(_TEXT), "int": 1234, "None": None}
+    cases = []
+    for label, v in values.items():
+        cases += [
+            (f"{fn.__name__}({label})", lambda fn=fn, v=v: fn(v))
+            for fn in (html.escape, html.conditional_escape, safestring.mark_safe)
+        ]
+        cases.append(
+            (f"format_html({label})", lambda v=v: html.format_html("<b {}>{}</b>", safe, v))
+        )
     return cases
