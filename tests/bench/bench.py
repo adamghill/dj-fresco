@@ -27,7 +27,8 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.template import engines
 from django.test import Client
-from django.utils import dateformat, formats, timezone
+from django.utils import dateformat, formats, html, timezone
+from django.utils.safestring import SafeString
 
 import dj_fresco
 
@@ -119,6 +120,7 @@ def main():
 
     radio = forms.RadioSelect(choices=[(i, f"Choice {i}") for i in range(4)])
 
+    cell_class = SafeString(' class="field-name"')
     scale = 0.3 if QUICK else 1
     results = [
         compare("admin changelist, 100 rows (request)", changelist, int(60 * scale)),
@@ -163,6 +165,11 @@ def main():
         compare(
             "localize(datetime) DATETIME_FORMAT",
             lambda: formats.localize(aware),
+            int(100000 * scale),
+        ),
+        compare(
+            "format_html, a table cell",
+            lambda: html.format_html("<td{}>{}</td>", cell_class, "Book <12>"),
             int(100000 * scale),
         ),
         compare("localize(Decimal)", lambda: formats.localize(d), int(100000 * scale)),

@@ -27,6 +27,17 @@ raise/catch for objects without `__getitem__`. It is 30-40% faster per attribute
 isolation, but real pages (allauth, crispy, tables2, admin) showed no gain: most lookups hit
 the context, dicts or `BoundField`. It would also copy a core function that differs in 5.2.
 
+Prototyped on dj-overdrive's eight admin pages (2026-12-18), each alone on top of the other fast
+paths, and not built:
+
+- Copying form fields and widgets without `copy.copy` (`__deepcopy__`): 1.00-1.03x.
+- `RelatedFieldWidgetWrapper` without its template: 1.00-1.02x. There are only a few per page.
+- Caching the admin's yes/no icons: 1.04-1.09x on lists with boolean columns, nothing elsewhere.
+  The cache would have to follow the static files storage.
+- A type-keyed `display_for_field`: 1.03-1.09x on changelists. It copies admin code that differs
+  between 5.2, 6.0 and 6.1.
+- Replacing `format_html()` as well: about 100 ns a call once the functions it calls are fast.
+
 ## Commands
 
 ```bash
@@ -61,7 +72,7 @@ Release: bump `version` in `pyproject.toml` (the only place it lives), then push
 `src/dj_fresco/`: `__init__.py` (install/uninstall/stats, the uninstall sweep), `apps.py`,
 `conf.py` (settings, `generation()`, `TESTED_DJANGO`), `selfcheck.py` (startup self-test),
 `checks.py` (system checks W001–W004), `patching.py` (in-place patches with exact restore), `widgets.py`,
-`dates.py`, `numbers.py`. Tests: `tests/unit/helpers.py` (`stock()`,
+`dates.py`, `numbers.py`, `escaping.py`. Tests: `tests/unit/helpers.py` (`stock()`,
 `assert_same_as_stock`, spies), `tests/testapp/` (Item/Category, admin, `items.html`).
 
 ## Invariants
@@ -115,6 +126,8 @@ each include chain with a mismatch. Diff every one against a new Django release.
 - `BaseRenderer.render`'s `.strip()`;
 - `DateFormat`/`TimeFormat` methods (the `%02d` field table in `dates._FIELDS`);
 - `numberformat.format`;
+- `escape`, `conditional_escape` and `mark_safe`, and that `conditional_escape` and `format_html` look
+  the others up in `django.utils.html`;
 - `instrumented_test_render`;
 - `RenderableMixin`'s `__str__ = render` / `__html__ = render` class-body binding (all three are patched);
 - `ChoiceWidget.optgroups`/`create_option` output shape, `ModelChoiceIteratorValue.__eq__`/`__str__`,

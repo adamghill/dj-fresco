@@ -5,7 +5,7 @@
         "WIDGETS": True,   # <input> widgets rendered without the template engine
         "DATES": True,     # compiled date/time format strings
         "NUMBERS": True,   # number localisation fast path
-        "ESCAPING": True,  # escape(), conditional_escape(), format_html(), mark_safe()
+        "ESCAPING": True,  # escape(), conditional_escape(), mark_safe()
         # Switch on under a Django version this release was not tested with:
         "ALLOW_UNTESTED_DJANGO": False,
         # Keep the widget fast path on while the test runner instruments
