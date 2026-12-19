@@ -27,7 +27,7 @@ def install(
 ):
     """Patch Django in place. Idempotent.
 
-    features: iterable of "WIDGETS", "DATES", "NUMBERS"; default:
+    features: iterable of "WIDGETS", "DATES", "NUMBERS", "ESCAPING"; default:
     what settings.DJ_FRESCO enables (pass it explicitly to install before
     settings are configured, e.g. from a settings module).
 
@@ -74,6 +74,8 @@ def install(
             _install_dates()
         if "NUMBERS" in features:
             _install_numbers()
+        if "ESCAPING" in features:
+            _install_escaping()
         _features = features
         conf.bump_generation()
         from django.apps import apps
@@ -120,11 +122,12 @@ def _untested_django():
 def uninstall():
     global _features
     with _patches.lock:
-        from . import dates, numbers, widgets
+        from . import dates, escaping, numbers, widgets
 
         widgets.disable()
         dates._ON = False
         numbers._ON = False
+        escaping._ON = False
         _patches.restore()
         _sweep()
         dates.clear()
@@ -158,7 +161,7 @@ def _sweep():
     patched module (`from django.utils.formats import number_format` in a
     templatetags module loaded lazily). Those replacements would behave as stock
     anyway (each checks its _ON flag), but uninstall() should leave no trace."""
-    from . import dates, numbers, widgets
+    from . import dates, escaping, numbers, widgets
 
     stock_for = {
         id(widgets.render): widgets._STOCK_WIDGET_RENDER,
@@ -167,6 +170,7 @@ def _sweep():
         id(dates.time_format): dates.STOCK_TIME_FORMAT,
         id(numbers.number_format): numbers.STOCK_NUMBER_FORMAT,
         id(numbers.format): numbers.STOCK_NF_FORMAT,
+        **{id(new): stock for stock, new in escaping.REPLACEMENTS},
     }
     # Modules present at install() time were handled by the patch records.
     for name in sys.modules.keys() - _modules_at_install:
@@ -234,3 +238,9 @@ def _install_numbers():
     from . import numbers
 
     numbers.install(_patches)
+
+
+def _install_escaping():
+    from . import escaping
+
+    escaping.install(_patches)

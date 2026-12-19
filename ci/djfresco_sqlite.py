@@ -9,7 +9,7 @@ from test_sqlite import *  # noqa: F403
 import dj_fresco
 
 dj_fresco.install(
-    ["WIDGETS", "DATES", "NUMBERS"],
+    ["WIDGETS", "DATES", "NUMBERS", "ESCAPING"],
     # Exercise the widget fast path under the test runner (which instruments
     # Template._render); expect assertTemplateUsed() misses on widget templates.
     ignore_test_instrumentation=os.environ.get("DJ_FRESCO_RESPECT_INSTRUMENTATION") != "1",

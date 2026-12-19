@@ -5,6 +5,7 @@
         "WIDGETS": True,   # <input> widgets rendered without the template engine
         "DATES": True,     # compiled date/time format strings
         "NUMBERS": True,   # number localisation fast path
+        "ESCAPING": True,  # escape(), conditional_escape(), format_html(), mark_safe()
         # Switch on under a Django version this release was not tested with:
         "ALLOW_UNTESTED_DJANGO": False,
         # Keep the widget fast path on while the test runner instruments
@@ -19,7 +20,7 @@ file a name resolves to is stamped with it and recomputed when it moves.
 
 from django.conf import settings
 
-FEATURES = ("WIDGETS", "DATES", "NUMBERS")
+FEATURES = ("WIDGETS", "DATES", "NUMBERS", "ESCAPING")
 
 # Django minor versions this release is tested against (tests/unit pass on each).
 # Bump after running the suite on a new release; patch releases are covered by
