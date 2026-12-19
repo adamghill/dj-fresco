@@ -51,8 +51,8 @@ and any subclass whose `template_name` is one of these. Also `RenderableMixin.re
 
 - the form layouts: `{{ form }}`, `form.as_div()`, `form.render()` (`div.html`),
   `form.as_p()`/`as_table()`/`as_ul()` (`p.html`, `table.html`, `ul.html`; django-allauth
-  uses `as_p`) and `{{ field.as_field_group }}` (`field.html`). These print `BoundField`s, error lists and
-  method results through Django's own `render_value_in_context()`, so whatever those
+  uses `as_p`) and `{{ field.as_field_group }}` (`field.html`). These print `BoundField`s, error
+  lists and method results through Django's own `render_value_in_context()`, so whatever those
   return is printed exactly as stock prints it;
 - `BoundField.label_tag()`/`legend_tag()` (`django/forms/label.html`);
 - an **empty** `ErrorList` (`str(form.errors["x"])`, `as_ul()`). A non-empty error list
@@ -91,8 +91,8 @@ renderer's `.strip()`. The fast path falls back to stock rendering when any of t
 - In the form layout: a field's `BoundField` isn't exactly `django.forms.BoundField` (the
   template engine tries `field["css_classes"]` before the attribute, and a subclass may
   answer), or `Form.get_context()` returns keys other than stock's. `as_p()`, `as_table()` and
-  `as_ul()` also fall back when a field's error list is callable (their templates print it). The layout looks values up
-  the way the engine does: attribute, then a call if callable (`alters_data` and
+  `as_ul()` also fall back when a field's error list is callable (their templates print it). The
+  layout looks values up the way the engine does: attribute, then a call if callable (`alters_data` and
   `do_not_call_in_templates` respected); an exception with `silent_variable_failure`
   prints `""`. All structural checks run before any method is called, so a form never
   falls back after its widgets have rendered (no doubled queries).

@@ -854,7 +854,7 @@ def _form_div(context):
         parts += ("\n  <div>", *map(_print, hidden_fields), "</div>\n")
     parts.append("\n")
     last = len(fields) - 1
-    for i, (bf, _) in enumerate(fields):  # ty: ignore[not-iterable] - 2-tuples, checked above
+    for i, (bf, _) in enumerate(fields):
         parts.append("\n  <div")
         classes = _lookup(bf, "css_classes")
         if classes:
@@ -1152,7 +1152,7 @@ _RAW = {
 _CONTEXT_KEYS = {
     **dict.fromkeys(_RAW, _W),
     ADMIN_SPLIT: frozenset({"widget", "date_label", "time_label"}),
-    **{name: _FORM_KEYS for name in (FORM_DIV, FORM_P, FORM_TABLE, FORM_UL)},
+    **dict.fromkeys((FORM_DIV, FORM_P, FORM_TABLE, FORM_UL), _FORM_KEYS),
     FIELD: frozenset({"field"}),
     LABEL: frozenset({"field", "label", "attrs", "use_tag", "tag"}),
     ERRORS: frozenset({"errors", "error_class"}),
