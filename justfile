@@ -1,0 +1,66 @@
+import? '../django-lib-conventions/django-suite.justfile'
+
+src := "src/dj_fresco"
+
+# List commands
+_default:
+    just --list --unsorted --justfile {{ justfile() }}
+
+# Set up .venv with the dev group (the latest Django) and install the git hooks
+sync:
+    uv sync
+    uvx prek install
+
+# Unit + differential + fuzz tests (in-memory SQLite)
+test *ARGS:
+    .venv/bin/python -m pytest tests/unit {{ ARGS }}
+
+# The CI matrix (python x django) locally, via nox + uv. e.g. `just matrix -s tests-3.13`
+matrix *ARGS="-s tests":
+    uvx nox {{ ARGS }}
+
+# Long fuzz run
+fuzz:
+    HYPOTHESIS_PROFILE=thorough .venv/bin/python -m pytest tests/unit -k fuzz
+
+# Reintroduce known-bad variants of each fast path; every one must be caught
+mutations *ARGS:
+    .venv/bin/python ci/mutation_check.py {{ ARGS }}
+
+# Before/after timings (stock vs dj_fresco, same process)
+bench *ARGS:
+    .venv/bin/python -m compileall -q src tests .venv/lib > /dev/null
+    env -u PYTHONDONTWRITEBYTECODE .venv/bin/python tests/bench/bench.py {{ ARGS }}
+
+# Stock vs dj-fresco vs django-rusty-templates (optional; see tests/bench/engines.py)
+bench-engines:
+    .venv/bin/python -m compileall -q src tests .venv/lib > /dev/null
+    env -u PYTHONDONTWRITEBYTECODE .venv/bin/python tests/bench/engines.py
+
+# Lint Python
+lint:
+    .venv/bin/ruff check src tests ci noxfile.py
+    .venv/bin/ruff format --check src tests ci noxfile.py
+
+# Format Python
+fmt:
+    .venv/bin/ruff format src tests ci noxfile.py
+    .venv/bin/ruff check --fix src tests ci noxfile.py
+
+# Type-check the package code with ty (tests are left out: Django's dynamic attributes)
+type *ARGS="src":
+    .venv/bin/ty check {{ ARGS }}
+
+# Lint, type-check and test: run before you commit
+check: lint type test
+
+# Build the sdist and wheel into dist/
+build:
+    rm -rf dist && uv build
+
+# Django's own test suite: test-django-suite, test-django-suite-all (django-lib-conventions'
+# django-suite.justfile). Widgets stay on the fast path under the test runner
+# unless DJ_FRESCO_RESPECT_INSTRUMENTATION=1.
+suite_settings := "djfresco_sqlite"
+suite_runtests_args := ""
+suite_packages := ""

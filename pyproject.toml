@@ -1,0 +1,97 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dj-fresco"
+version = "0.0.1"
+description = "Byte-identical fast paths for Django's UI layer: widget rendering, date and number formatting. Same templates, fewer microseconds."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Adam Hill" }]
+dependencies = ["django>=5.2"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Web Environment",
+    "Framework :: Django",
+    "Framework :: Django :: 5.2",
+    "Framework :: Django :: 6.0",
+    "Framework :: Django :: 6.1",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
+
+[project.urls]
+Homepage = "https://github.com/adamghill/dj-fresco"
+Source = "https://github.com/adamghill/dj-fresco"
+Issues = "https://github.com/adamghill/dj-fresco/issues"
+
+[dependency-groups]
+dev = [
+    "ruff",
+    "ty",
+    "pytest",
+    "pytest-django>=4.9",
+    "hypothesis>=6.100",
+    "pyinstrument",
+    "jinja2",  # the Jinja2 form renderer fallback test
+    "tblib",  # Django's parallel test runner needs it to report failures
+    "nox",
+    "tzdata",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dj_fresco"]
+
+[tool.pytest.ini_options]
+# tests/bench configures Django differently; run it separately.
+testpaths = ["tests/unit"]
+pythonpath = ["tests", "src"]
+# pytest-django is only used for its helpers; Django is configured by testapp.settings.
+addopts = "-p no:django"
+
+[tool.ruff]
+src = ["src", "tests"]
+line-length = 100
+
+[tool.ruff.lint]
+# The shared rule set (django-lib-conventions). Keep it the same in every library.
+select = [
+    "E", "F", "W", "I", "UP", "B", "SIM", "C4", "PIE", "FURB", "PERF", "RUF",
+    "A",    # shadowing builtins
+    "BLE",  # `except Exception` needs `# noqa: BLE001 - <why>`
+    "ERA",  # commented-out code
+    "PT",   # pytest
+    "S",    # security: review each hit, `# noqa: Sxxx - <why>` if intended
+    "T20",  # print()
+    "PLE", "PLW", "PLR5501",
+]
+ignore = [
+    "E501",     # the formatter decides line length
+    "PLW0603",  # install state and kill switches are module globals on purpose
+    "RUF005",   # `a + [b]` vs `[*a, b]`: style only
+    "RUF012",   # Django declares class-level lists and dicts (Meta, settings-like classes)
+    "PT006",    # parametrize names as a string: style only
+    "PT018",    # one assert per condition: style only
+    "S101",     # assert
+    "PLW0108",  # `lambda: f(x).g()` -> `f(x).g` would run f(x) early
+    "FURB157",  # Decimal("1") vs Decimal(1): string forms keep Decimal("1") / Decimal("1.0") side by side
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["E402", "S", "T20", "BLE001", "PLW", "PERF", "RUF001"]
+"ci/**" = ["S", "T20", "BLE001"]
+
+[tool.ty.src]
+# Package code only: tests lean on Django's dynamic attributes, which ty can't see.
+include = ["src"]
+
+[tool.ty.environment]
+python = ".venv"

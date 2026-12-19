@@ -1,0 +1,368 @@
+"""Mutation checks: reintroduce known-bad variants of the fast paths and confirm
+the test suite catches each one.
+
+    .venv/bin/python ci/mutation_check.py            # all mutations
+    .venv/bin/python ci/mutation_check.py M3 M7      # some
+
+Each mutation is a (file, old, new) text replacement applied to the source,
+then `pytest tests/unit -x -q` (or a narrower selection) runs; a mutation is
+"killed" if pytest fails. The file is always restored. Exit 1 if any survive.
+"""
+
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "src" / "dj_fresco"
+
+MUTATIONS = {
+    # --- widgets -----------------------------------------------------------------
+    "M1 widget text not escaped": (
+        "widgets.py",
+        "    if t is str:\n        return _escape(v)\n    if t is SafeString:\n        return str.__str__(v)\n    return None",
+        "    if t is str:\n        return v\n    if t is SafeString:\n        return str.__str__(v)\n    return None",
+        "tests/unit/test_widgets.py",
+    ),
+    "M2 attrs['items'] not detected": (
+        "widgets.py",
+        'if type(attrs) is not dict or "items" in attrs:',
+        "if type(attrs) is not dict:",
+        "tests/unit/test_widgets.py",
+    ),
+    "M3 engine options not checked": (
+        "widgets.py",
+        "def _engine_ok(engine):\n",
+        "def _engine_ok(engine):\n    return True\n",
+        "tests/unit/test_widgets.py",
+    ),
+    "M4 included templates not verified": (
+        "widgets.py",
+        "        if t.source != _EXPECTED[sub]:\n            return False",
+        "        pass",
+        "tests/unit/test_widgets.py",
+    ),
+    "M5 extra context keys allowed": (
+        "widgets.py",
+        "    if keys is None or context.keys() != keys:",
+        "    if keys is None:",
+        "tests/unit/test_widgets.py",
+    ),
+    "M6 lazy attr values not escaped": (
+        "widgets.py",
+        "    if t is str:\n        return _escape(r)",
+        "    if t is str:\n        return r",
+        "tests/unit/test_widgets.py tests/unit/test_fuzz_widgets.py",
+    ),
+    "M7 test instrumentation ignored": (
+        "widgets.py",
+        "    if tr is not _STOCK_TEMPLATE__RENDER and not (",
+        "    if False and not (",
+        "tests/unit/test_widgets.py",
+    ),
+    "M8 False attrs rendered": (
+        "widgets.py",
+        "        if v is False:\n            continue",
+        "        if v is None and False:\n            continue",
+        # Deterministic first: the fuzzer finds it, but not on every run (an
+        # unsupported value anywhere in a random attrs dict sends it to stock).
+        "tests/unit/test_widgets.py tests/unit/test_form_templates.py tests/unit/test_fuzz_widgets.py",
+    ),
+    "M9 generation not checked (stale verification)": (
+        "widgets.py",
+        "    if cache is None or cache[0] != gen:",
+        "    if cache is None:",
+        "tests/unit/test_widgets.py",
+    ),
+    "M10 lazy SafeString result escaped (the bug the tests found)": (
+        "widgets.py",
+        "    if t is SafeString:\n        return str.__str__(r)",
+        "    if t is SafeString:\n        return _escape(r)",
+        "tests/unit/test_widgets.py",
+    ),
+    "M11 uncached template loaders accepted": (
+        "widgets.py",
+        "    if any(type(loader) not in _STABLE_LOADERS for loader in engine.template_loaders):\n        return False\n",
+        "",
+        "tests/unit/test_widgets.py",
+    ),
+    # --- select / textarea / admin date-time / labels / error lists ----------------
+    "S1 custom option template accepted": (
+        "widgets.py",
+        "    if type(template_name) is not str or template_name != SELECT_OPTION:\n        return None\n",
+        "",
+        "tests/unit/test_form_templates.py",
+    ),
+    "S2 callable group name not detected": (
+        "widgets.py",
+        "    if t is not str and t is not SafeString and not _is_lazy(group_name):\n        return _FAIL\n",
+        "",
+        "tests/unit/test_form_templates.py",
+    ),
+    "S3 ModelChoiceIteratorValue input value compared with `is not None`": (
+        "widgets.py",
+        "    if wvalue is None or (type(wvalue) is _MCIV and not _ne_none(wvalue)):",
+        "    if wvalue is None:",
+        "tests/unit/test_form_templates.py",
+    ),
+    "S4 stringformat's swallowed exceptions propagate": (
+        "widgets.py",
+        "        except (ValueError, TypeError):  # stringformat swallows these",
+        "        except ZeroDivisionError:",
+        "tests/unit/test_form_templates.py",
+    ),
+    "S5 non-str textarea value rendered": (
+        "widgets.py",
+        "        if t is not str and t is not SafeString:\n            return None\n        body",
+        "        body",
+        "tests/unit/test_form_templates.py",
+    ),
+    "S6 any split sub-template accepted": (
+        "widgets.py",
+        "    if type(sub_template) is not str or sub_template not in _SPLIT_SUBTEMPLATES:",
+        "    if type(sub_template) is not str:",
+        "tests/unit/test_form_templates.py",
+    ),
+    "S7 callable split id not detected": (
+        "widgets.py",
+        "    if outer_id is not None and t is not str and t is not SafeString:\n        return None\n",
+        "",
+        "tests/unit/test_form_templates.py",
+    ),
+    "S8 callable label use_tag not detected": (
+        "widgets.py",
+        "    if type(use_tag) is not bool:\n        return None\n",
+        "",
+        "tests/unit/test_form_templates.py",
+    ),
+    "S9 ErrorList subclasses accepted": (
+        "widgets.py",
+        "    if type(errors) is _ERROR_LIST and type(errors.data)",
+        "    if type(errors.data)",
+        "tests/unit/test_form_templates.py",
+    ),
+    "S10 RenderableMixin.__str__ not patched": (
+        "__init__.py",
+        'for attr in ("render", "__str__", "__html__"):',
+        'for attr in ("render",):',
+        "tests/unit/test_form_templates.py",
+    ),
+    # --- radio / checkbox lists ---------------------------------------------------
+    "R1 custom radio/checkbox option template accepted": (
+        "widgets.py",
+        "    if type(template_name) is not str or template_name not in _CHOICE_OPTIONS:",
+        "    if type(template_name) is not str:",
+        "tests/unit/test_form_templates.py",
+    ),
+    "R2 non-str multiple_input id accepted": (
+        "widgets.py",
+        "    if t is not str and t is not SafeString:\n        return _FAIL\n",
+        "",
+        "tests/unit/test_form_templates.py",
+    ),
+    "R3 callable wrap_label not detected": (
+        "widgets.py",
+        "    if type(wrap_label) is not bool or type(attrs) is not dict:",
+        "    if type(attrs) is not dict:",
+        "tests/unit/test_form_templates.py",
+    ),
+    "R4 `!= None` exception propagates": (
+        "widgets.py",
+        "    except Exception:  # noqa: BLE001\n        return False",
+        "    except ZeroDivisionError:\n        return False",
+        "tests/unit/test_form_templates.py",
+    ),
+    # --- form layout ---------------------------------------------------------------
+    "F1 BoundField subclass accepted in div.html": (
+        "widgets.py",
+        " or type(item[0]) is not _BOUND_FIELD:",
+        ":",
+        "tests/unit/test_form_templates.py",
+    ),
+    "F2 BoundField subclass accepted in field.html": (
+        "widgets.py",
+        "    if type(bf) is not _BOUND_FIELD:\n        return None\n",
+        "",
+        "tests/unit/test_form_templates.py",
+    ),
+    "F3 callable form errors not called": (
+        "widgets.py",
+        " or callable(errors):",
+        ":",
+        "tests/unit/test_form_templates.py",
+    ),
+    "F4 silent_variable_failure raised": (
+        "widgets.py",
+        '        if getattr(e, "silent_variable_failure", False):\n            return ""',
+        '        if False:\n            return ""',
+        "tests/unit/test_form_templates.py",
+    ),
+    "F5 alters_data method called": (
+        "widgets.py",
+        '            elif getattr(v, "alters_data", False):',
+        "            elif False:",
+        "tests/unit/test_form_templates.py",
+    ),
+    "F6 do_not_call_in_templates object called": (
+        "widgets.py",
+        '            if getattr(v, "do_not_call_in_templates", False):',
+        "            if False:",
+        "tests/unit/test_form_templates.py",
+    ),
+    # --- dates -------------------------------------------------------------------
+    "D1 'O' treated as timezone-free": (
+        "dates.py",
+        '_TZ_CHARS = frozenset("eIOTZr")',
+        '_TZ_CHARS = frozenset("eITZr")',
+        "tests/unit/test_dates.py",
+    ),
+    "D2 'y' not zero-padded": (
+        "dates.py",
+        '"y": ("%02d", "d.year % 100"),',
+        '"y": ("%d", "d.year % 100"),',
+        "tests/unit/test_dates.py",
+    ),
+    "D3 date + time char not left to stock": (
+        "dates.py",
+        "(_datetime_ok(value) if t is datetime.datetime else plan[1])",
+        "(_datetime_ok(value) if t is datetime.datetime else True)",
+        "tests/unit/test_dates.py",
+    ),
+    "D4 naive datetime skips get_default_timezone()": (
+        "dates.py",
+        "        tz = dateformat.get_default_timezone()",
+        "        return True",
+        "tests/unit/test_dates.py",
+    ),
+    "D5 any tzinfo accepted": (
+        "dates.py",
+        "    return type(tz) in _TZ_TYPES",
+        "    return True",
+        "tests/unit/test_dates.py",
+    ),
+    "D6 backslash escapes not applied": (
+        "dates.py",
+        'template.append(dateformat.re_escaped.sub(r"\\1", piece).replace("%", "%%"))',
+        'template.append(piece.replace("%", "%%"))',
+        "tests/unit/test_dates.py tests/unit/test_fuzz_dates.py",
+    ),
+    "D7 subclasses accepted": (
+        "dates.py",
+        "        and (t is datetime.datetime or t is datetime.date)\n",
+        "        and isinstance(value, datetime.date)\n",
+        "tests/unit/test_dates.py",
+    ),
+    # --- numbers -----------------------------------------------------------------
+    "N1 mocked get_format bypassed": (
+        "numbers.py",
+        "    if not _ON or formats.get_format is not STOCK_GET_FORMAT:",
+        "    if not _ON:",
+        "tests/unit/test_numbers.py",
+    ),
+    "N2 small-value cutoff dropped": (
+        "numbers.py",
+        '            number = Decimal("0")\n',
+        "            pass\n",
+        "tests/unit/test_numbers.py",
+    ),
+    "N3 grouping ignored": (
+        "numbers.py",
+        "    if use_grouping or not (",
+        "    if not (",
+        "tests/unit/test_numbers.py",
+    ),
+    "N4 decimal_pos truncation lost": (
+        "numbers.py",
+        "            dec_part = dec_part[:decimal_pos]",
+        "            pass",
+        "tests/unit/test_numbers.py",
+    ),
+    # --- version gate and startup self-test -------------------------------------
+    "G1 untested Django patched anyway": (
+        "__init__.py",
+        "        if disabled_reason is not None and not allow_untested_django:",
+        "        if False:",
+        "tests/unit/test_version_gate.py",
+    ),
+    "G2 self-test failure not acted on": (
+        "selfcheck.py",
+        "        if failure is not None:\n            _disable(feature, failure)\n    return dict(results)",
+        "    return dict(results)",
+        "tests/unit/test_selfcheck.py",
+    ),
+    "G3 stock side rendered with fast paths on": (
+        "selfcheck.py",
+        "    widgets._ON = dates._ON = numbers._ON = False",
+        "    pass",
+        "tests/unit/test_selfcheck.py",
+    ),
+    "G4 reinstall forgets earlier failures": (
+        "__init__.py",
+        "        selfcheck.reapply()",
+        "        pass",
+        "tests/unit/test_selfcheck.py",
+    ),
+    "G5 install never runs the self-test": (
+        "__init__.py",
+        "            ensure_self_test()",
+        "            pass",
+        "tests/unit/test_selfcheck.py",
+    ),
+    "G6 re-run cannot switch a fixed feature back on": (
+        "selfcheck.py",
+        "            _enable(feature)",
+        "            pass",
+        "tests/unit/test_selfcheck.py",
+    ),
+    "G7 check misses uncached loaders": (
+        "checks.py",
+        "    if any(type(loader) not in widgets._STABLE_LOADERS for loader in engine.template_loaders):",
+        "    if False:",
+        "tests/unit/test_checks.py",
+    ),
+    # --- install -----------------------------------------------------------------
+    "I1 uninstall leaves late importers patched": (
+        "__init__.py",
+        "        _sweep()\n",
+        "",
+        "tests/unit/test_install.py",
+    ),
+}
+
+
+def run(key, spec):
+    fname, old, new, tests = spec
+    path = SRC / fname
+    original = path.read_text()
+    if original.count(old) != 1:
+        return key, "BROKEN (pattern not found exactly once)"
+    path.write_text(original.replace(old, new))
+    try:
+        r = subprocess.run(
+            [sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider", *tests.split()],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+            env={**__import__("os").environ, "PYTHONDONTWRITEBYTECODE": "1"},
+        )
+    finally:
+        path.write_text(original)
+    last = (r.stdout.strip().splitlines() or ["?"])[-1]
+    return key, ("killed" if r.returncode != 0 else "SURVIVED") + f"  ({last})"
+
+
+def main():
+    wanted = sys.argv[1:]
+    survived = 0
+    for name, spec in MUTATIONS.items():
+        if wanted and name.split()[0] not in wanted:
+            continue
+        key, verdict = run(name, spec)
+        survived += not verdict.startswith("killed")
+        print(f"{key:50s} {verdict}", flush=True)
+    sys.exit(1 if survived else 0)
+
+
+if __name__ == "__main__":
+    main()
