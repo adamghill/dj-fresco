@@ -213,9 +213,9 @@ were checked equal.
 
 | workload | stock | dj-fresco | speedup |
 |---|---:|---:|---:|
-| admin changelist, 100 rows, 4 columns (full request) | 17.5 ms | 11.4 ms | 1.53x |
-| template: 50 rows `id name price created\|date:"Y-m-d H:i"` | 1028 µs | 690 µs | 1.49x |
-| template: same 50 rows without the date | 399 µs | 373 µs | 1.07x |
+| admin changelist, 100 rows, 4 columns (full request) | 18.1 ms | 10.7 ms | 1.70x |
+| template: 50 rows `id name price created\|date:"Y-m-d H:i"` | 1064 µs | 636 µs | 1.67x |
+| template: same 50 rows without the date | 406 µs | 339 µs | 1.20x |
 | `CheckboxInput.render` (admin action checkbox) | 40.4 µs | 2.4 µs | 16.7x |
 | `TextInput.render` | 35.8 µs | 2.2 µs | 16.2x |
 | `dateformat.format(dt, "Y-m-d H:i")` | 6.29 µs | 0.63 µs | 10.0x |
@@ -223,8 +223,10 @@ were checked equal.
 | `localize(datetime)` (DATETIME_FORMAT, translated names) | 8.32 µs | 3.65 µs | 2.3x |
 | `localize(Decimal)` | 1.97 µs | 1.62 µs | 1.2x |
 | `number_format(Decimal, 2)` | 2.16 µs | 1.71 µs | 1.3x |
+| `format_html("<td{}>{}</td>", ...)` (an admin table cell) | 1.87 µs | 1.05 µs | 1.8x |
 
-These timings give each feature's share of the changelist, in ms per request:
+These timings, taken before `ESCAPING` was added, give the other features' share of the changelist, in
+ms per request:
 
 | configuration | ms per request |
 |---|---:|
