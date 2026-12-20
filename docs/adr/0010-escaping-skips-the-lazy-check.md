@@ -1,6 +1,6 @@
 # 0010. Plain strings skip the lazy-string check when escaping
 
-Status: Prototype · 2026-12-18 · [#2](https://github.com/adamghill/dj-fresco/pull/2) (open), branch [`escaping-fast-path`](https://github.com/adamghill/dj-fresco/tree/escaping-fast-path)
+Status: Prototype · 2026-12-18, reworked 2026-12-20 · [#2](https://github.com/adamghill/dj-fresco/pull/2) (open), branch [`escaping-fast-path`](https://github.com/adamghill/dj-fresco/tree/escaping-fast-path)
 
 ## Context
 Django wraps `escape()` and `mark_safe()` in `keep_lazy`, which looks through the arguments for
@@ -13,7 +13,11 @@ than in any other feature.
 
 ## Decision
 - `escape()`, `conditional_escape()` and `mark_safe()` test for exactly `str` or `SafeString`
-  first and skip the wrapper. Every other type goes to stock ([0002](0002-identical-or-stock.md)).
+  first and skip the wrapper.
+- Every other type is finished in the replacement too. Calling stock after the checks made those
+  types slower than stock alone. `escape()` and `mark_safe()` call Django's own function from inside
+  the `keep_lazy` wrapper, so it isn't copied. `conditional_escape()` has no wrapper, so its
+  few lines are copied; they are the same in Django 5.2, 6.0 and 6.1.
 - The escaping is still Python's `html.escape()`. Only the dispatch around it changes.
 - `conditional_escape()` looks `escape` up in `django.utils.html` on each call, as stock does, so a
   project that replaces `escape` still gets its own.
@@ -30,24 +34,27 @@ than in any other feature.
 - Project code that imported `escape` before dj-fresco was installed keeps stock's.
 - The three functions join the list to re-audit for each Django release.
 
-## Open: types that fall back are slower than stock
-Each pays about 30 to 70 ns for the check. Measured on 2026-12-19 on the PR branch (`1f37a0f`,
-Django 6.1.4, Python 3.14.2, best of 15 rounds):
+## Open: one case is slower than stock
+Measured on 2026-12-20 (Django 6.1.4, Python 3.14.2, best of 15 rounds):
 
 | call | stock | dj-fresco |
 |---|---:|---:|
-| `escape(str)` | 644 ns | 287 ns (2.24x) |
-| `conditional_escape(str)` | 700 ns | 330 ns (2.12x) |
-| `mark_safe(str)` | 479 ns | 115 ns (4.15x) |
-| `conditional_escape(lazy string)` | 795 ns | 464 ns (1.71x) |
-| `escape(lazy string)` | 459 ns | 492 ns (0.93x) |
-| `mark_safe(lazy string)` | 438 ns | 480 ns (0.91x) |
-| `conditional_escape(int)` | 697 ns | 766 ns (0.91x) |
-| `conditional_escape(object with __html__)` | 123 ns | 157 ns (0.78x) |
+| `escape(str)` | 675 ns | 296 ns (2.28x) |
+| `escape(lazy string)` | 491 ns | 205 ns (2.40x) |
+| `escape(int)` | 668 ns | 344 ns (1.94x) |
+| `conditional_escape(str)` | 725 ns | 339 ns (2.14x) |
+| `conditional_escape(lazy string)` | 815 ns | 480 ns (1.70x) |
+| `conditional_escape(int)` | 724 ns | 430 ns (1.68x) |
+| `conditional_escape(object with __html__)` | 128 ns | 152 ns (0.84x) |
+| `mark_safe(str)` | 529 ns | 141 ns (3.75x) |
+| `mark_safe(lazy string)` | 480 ns | 204 ns (2.35x) |
 
-No measured page is slower. The shared conventions still need a person's sign-off and a benchmark
-case allowed by name for any measured case that loses to stock, and the PR has neither yet.
+Objects with `__html__` are mostly forms and form fields, which take far longer to render than the
+24 ns lost. The shared conventions still need a person's sign-off for it. Its benchmark case is
+`conditional_escape(__html__ object)`.
 
 ## Alternatives considered
 - Replacing `format_html()` too: it calls these functions itself, and replacing it saved only
   about 100 ns a call more.
+- Testing for `__html__` before `SafeString`, to remove the slow case: it made `SafeString`, which is
+  far more common, slower than stock instead.

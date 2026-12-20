@@ -147,8 +147,9 @@ The gain here is small.
 `escape()`, `conditional_escape()` and `mark_safe()` return straight away for a plain `str` or a
 `SafeString`. Stock checks every argument for lazy strings first, which takes longer than the
 escaping. `format_html()`, `{{ variables }}` in templates and the admin's changelist cells all
-call these. The escaping itself is still Python's `html.escape()`. Every other type goes to
-stock: lazy strings, `str` subclasses, objects with `__html__`, numbers and `None`.
+call these. The escaping itself is still Python's `html.escape()`. Other types (lazy strings, `str`
+subclasses, objects with `__html__`, numbers, `None`) follow stock's own steps, without its slower
+check for lazy strings.
 
 Only Django's own modules are rebound. Code that ran `from django.utils.html import escape`
 before dj-fresco was installed keeps stock's function.
