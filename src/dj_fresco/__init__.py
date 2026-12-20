@@ -27,7 +27,8 @@ def install(
 ):
     """Patch Django in place. Idempotent.
 
-    features: iterable of "WIDGETS", "DATES", "NUMBERS", "ESCAPING"; default:
+    features: iterable of "WIDGETS", "DATES", "NUMBERS", "ESCAPING",
+    "TEXT"; default:
     what settings.DJ_FRESCO enables (pass it explicitly to install before
     settings are configured, e.g. from a settings module).
 
@@ -76,6 +77,8 @@ def install(
             _install_numbers()
         if "ESCAPING" in features:
             _install_escaping()
+        if "TEXT" in features:
+            _install_text()
         _features = features
         conf.bump_generation()
         from django.apps import apps
@@ -122,12 +125,13 @@ def _untested_django():
 def uninstall():
     global _features
     with _patches.lock:
-        from . import dates, escaping, numbers, widgets
+        from . import dates, escaping, numbers, text, widgets
 
         widgets.disable()
         dates._ON = False
         numbers._ON = False
         escaping._ON = False
+        text._ON = False
         _patches.restore()
         _sweep()
         dates.clear()
@@ -244,3 +248,9 @@ def _install_escaping():
     from . import escaping
 
     escaping.install(_patches)
+
+
+def _install_text():
+    from . import text
+
+    text.install(_patches)

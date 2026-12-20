@@ -1,6 +1,6 @@
 # 0012. Truncate ASCII text with a slice
 
-Status: Prototype · 2026-12-19 · [#3](https://github.com/adamghill/dj-fresco/pull/3) (draft, on top of [#2](https://github.com/adamghill/dj-fresco/pull/2)), branch [`truncatechars`](https://github.com/adamghill/dj-fresco/tree/truncatechars)
+Status: Accepted · 2026-12-19 · [#3](https://github.com/adamghill/dj-fresco/pull/3)
 
 ## Context
 `truncatechars` was one of the slower built-in filters that a small Python change could fix.
@@ -16,8 +16,8 @@ length. ASCII text has none.
 ## Consequences
 - As of 2026-12-19, `Truncator.chars()` is 1.1x to 5.5x faster on ASCII text, and a 50-row template
   using `truncatechars` is 1.4x to 1.9x faster.
-- Text that falls back measured 0.98x to 1.00x of stock, about 0.07 µs a call. The shared
-  conventions want a sign-off for any case slower than stock, and this has none yet.
+- Text that falls back measured 0.98x to 1.00x of stock, up to about 0.1 µs a call. The
+  maintainer accepted this on 2026-12-20. Its benchmark case is `Truncator.chars(80), accented text`.
 - It helps only projects on Django's engine, or code that calls `Truncator` itself:
   jefftriplett/django-rusty-templates-agentic has its own `truncatechars`
   ([0001](0001-leave-the-template-engine-alone.md)).

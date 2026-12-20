@@ -19,7 +19,7 @@ from decimal import Decimal
 
 from django.apps import apps
 
-from . import conf, dates, escaping, numbers, widgets
+from . import conf, dates, escaping, numbers, text, widgets
 
 # feature -> None (passed, or off for another reason so not tested), or a
 # description of the first differing case. Kept for the life of the process.
@@ -37,12 +37,14 @@ def run(features):
         "DATES": _date_cases,
         "NUMBERS": _number_cases,
         "ESCAPING": _escaping_cases,
+        "TEXT": _text_cases,
     }
     switches = {
         "WIDGETS": _widgets_switch,
         "DATES": _module_switch(dates),
         "NUMBERS": _module_switch(numbers),
         "ESCAPING": _module_switch(escaping),
+        "TEXT": _module_switch(text),
     }
     for feature in conf.FEATURES:
         if feature not in features:
@@ -79,7 +81,7 @@ def _first_difference(cases):
     return None
 
 
-_MODULES = {"DATES": dates, "NUMBERS": numbers, "ESCAPING": escaping}
+_MODULES = {"DATES": dates, "NUMBERS": numbers, "ESCAPING": escaping, "TEXT": text}
 
 
 def _disable(feature, failure):
@@ -108,13 +110,13 @@ def _module_switch(module):
 
 
 def _all_off():
-    saved = (widgets._ON, dates._ON, numbers._ON, escaping._ON)
-    widgets._ON = dates._ON = numbers._ON = escaping._ON = False
+    saved = (widgets._ON, dates._ON, numbers._ON, escaping._ON, text._ON)
+    widgets._ON = dates._ON = numbers._ON = escaping._ON = text._ON = False
     return saved
 
 
 def _restore(saved):
-    widgets._ON, dates._ON, numbers._ON, escaping._ON = saved
+    widgets._ON, dates._ON, numbers._ON, escaping._ON, text._ON = saved
 
 
 def _outcome(fn):
@@ -302,3 +304,15 @@ def _escaping_cases():
             (f"format_html({label})", lambda v=v: html.format_html("<b {}>{}</b>", safe, v))
         )
     return cases
+
+
+def _text_cases():
+    from django.utils.text import Truncator
+
+    values = ["The quick brown fox", "", "e\u0301e\u0301e\u0301 caf\u00e9"]
+    return [
+        (f"Truncator({v!r}).chars({n}, {t!r})", lambda v=v, n=n, t=t: Truncator(v).chars(n, t))
+        for v in values
+        for n in (0, 1, 5, 19, 100)
+        for t in (None, "", "...", "[%(truncated_text)s]")
+    ]

@@ -72,7 +72,7 @@ Release: bump `version` in `pyproject.toml` (the only place it lives), then push
 `src/dj_fresco/`: `__init__.py` (install/uninstall/stats, the uninstall sweep), `apps.py`,
 `conf.py` (settings, `generation()`, `TESTED_DJANGO`), `selfcheck.py` (startup self-test),
 `checks.py` (system checks W001–W004), `patching.py` (in-place patches with exact restore), `widgets.py`,
-`dates.py`, `numbers.py`, `escaping.py`. Tests: `tests/unit/helpers.py` (`stock()`,
+`dates.py`, `numbers.py`, `escaping.py`, `text.py`. Tests: `tests/unit/helpers.py` (`stock()`,
 `assert_same_as_stock`, spies), `tests/testapp/` (Item/Category, admin, `items.html`).
 
 ## Invariants
@@ -128,6 +128,7 @@ each include chain with a mismatch. Diff every one against a new Django release.
 - `numberformat.format`;
 - `escape`, `conditional_escape` and `mark_safe`, and that `conditional_escape` and `format_html` look
   the others up in `django.utils.html`;
+- `Truncator._text_chars`, `calculate_truncate_chars_length` and `add_truncation_text`;
 - `instrumented_test_render`;
 - `RenderableMixin`'s `__str__ = render` / `__html__ = render` class-body binding (all three are patched);
 - `ChoiceWidget.optgroups`/`create_option` output shape, `ModelChoiceIteratorValue.__eq__`/`__str__`,

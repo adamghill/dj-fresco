@@ -30,6 +30,7 @@ from django.test import Client
 from django.utils import dateformat, formats, html, timezone
 from django.utils.functional import lazystr
 from django.utils.safestring import SafeString
+from django.utils.text import Truncator
 
 import dj_fresco
 
@@ -129,6 +130,8 @@ def main():
             return "<b>"
 
     rich = Rich()
+    ascii_text = "Some words " * 33
+    accented = "Quelques mots é " * 23
     cell_class = SafeString(' class="field-name"')
     scale = 0.3 if QUICK else 1
     results = [
@@ -187,6 +190,16 @@ def main():
             "conditional_escape(__html__ object)",
             lambda: html.conditional_escape(rich),
             int(100000 * scale),
+        ),
+        compare(
+            "Truncator.chars(80), ASCII text",
+            lambda: Truncator(ascii_text).chars(80),
+            int(20000 * scale),
+        ),
+        compare(
+            "Truncator.chars(80), accented text",
+            lambda: Truncator(accented).chars(80),
+            int(20000 * scale),
         ),
         compare("localize(Decimal)", lambda: formats.localize(d), int(100000 * scale)),
         compare(
