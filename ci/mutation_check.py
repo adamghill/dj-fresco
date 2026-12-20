@@ -368,6 +368,43 @@ MUTATIONS = {
         "            return text.__html__()  # ty: ignore[not-callable]\n        return escape(text)",
         "tests/unit/test_escaping.py",
     ),
+    # --- text ---------------------------------------------------------------------
+    "T1 combining characters counted": (
+        "text.py",
+        "        and text.isascii()\n",
+        "",
+        "tests/unit/test_text.py",
+    ),
+    "T2 text that fits is cut": (
+        "text.py",
+        "if len(text) <= length:",
+        "if len(text) <= keep:",
+        "tests/unit/test_text.py",
+    ),
+    "T3 suffix not counted": (
+        "text.py",
+        "text[:keep]",
+        "text[:length]",
+        "tests/unit/test_text.py",
+    ),
+    "T4 bad suffix not noticed when nothing is cut": (
+        "text.py",
+        "        keep = django_text.calculate_truncate_chars_length(length, truncate)\n        if len(text) <= length:\n            return text\n",
+        "        if len(text) <= length:\n            return text\n        keep = django_text.calculate_truncate_chars_length(length, truncate)\n",
+        "tests/unit/test_text.py",
+    ),
+    "T5 str subclass accepted": (
+        "text.py",
+        "(t is str or t is SafeString)",
+        "isinstance(text, str)",
+        "tests/unit/test_text.py",
+    ),
+    "T6 length below 1 accepted": (
+        "text.py",
+        "        and length > 0\n",
+        "",
+        "tests/unit/test_text.py",
+    ),
     # --- version gate and startup self-test -------------------------------------
     "G1 untested Django patched anyway": (
         "__init__.py",
@@ -383,7 +420,7 @@ MUTATIONS = {
     ),
     "G3 stock side rendered with fast paths on": (
         "selfcheck.py",
-        "    widgets._ON = dates._ON = numbers._ON = escaping._ON = False",
+        "    widgets._ON = dates._ON = numbers._ON = escaping._ON = text._ON = False",
         "    pass",
         "tests/unit/test_selfcheck.py",
     ),

@@ -154,6 +154,14 @@ check for lazy strings.
 Only Django's own modules are rebound. Code that ran `from django.utils.html import escape`
 before dj-fresco was installed keeps stock's function.
 
+### 5. Truncating text (`TEXT`)
+
+`Truncator.chars()`, which `{{ text|truncatechars:80 }}` calls, counts an ASCII string with `len()`
+and cuts it with a slice. Stock checks each character in turn, because combining characters don't
+count towards the length; ASCII has none. The "…" suffix, its translations and custom suffixes
+are still worked out by Django's own functions. Text with any non-ASCII character goes to stock,
+and so do `truncatechars_html` and `truncatewords`.
+
 ## Switches
 
 ```python
@@ -163,6 +171,7 @@ DJ_FRESCO = {
     "DATES": True,
     "NUMBERS": True,
     "ESCAPING": True,
+    "TEXT": True,
     "IGNORE_TEST_INSTRUMENTATION": False,
     "ALLOW_UNTESTED_DJANGO": False,  # True: switch on under an untested Django version
 }
@@ -225,6 +234,7 @@ were checked equal.
 | `localize(Decimal)` | 1.97 µs | 1.62 µs | 1.2x |
 | `number_format(Decimal, 2)` | 2.16 µs | 1.71 µs | 1.3x |
 | `format_html("<td{}>{}</td>", ...)` (an admin table cell) | 1.87 µs | 1.05 µs | 1.8x |
+| `Truncator(text).chars(80)`, 360 ASCII characters | 8.36 µs | 4.88 µs | 1.7x |
 
 These timings, taken before `ESCAPING` was added, give the other features' share of the changelist, in
 ms per request:

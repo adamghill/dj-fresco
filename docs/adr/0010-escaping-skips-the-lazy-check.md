@@ -1,6 +1,6 @@
 # 0010. Plain strings skip the lazy-string check when escaping
 
-Status: Prototype · 2026-12-18, reworked 2026-12-20 · [#2](https://github.com/adamghill/dj-fresco/pull/2) (open), branch [`escaping-fast-path`](https://github.com/adamghill/dj-fresco/tree/escaping-fast-path)
+Status: Accepted · 2026-12-18, reworked 2026-12-20 · [#2](https://github.com/adamghill/dj-fresco/pull/2)
 
 ## Context
 Django wraps `escape()` and `mark_safe()` in `keep_lazy`, which looks through the arguments for
