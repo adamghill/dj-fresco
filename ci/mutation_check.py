@@ -405,6 +405,85 @@ MUTATIONS = {
         "",
         "tests/unit/test_text.py",
     ),
+    # --- row links ----------------------------------------------------------------
+    "L1 bool key accepted": (
+        "row_links.py",
+        "type(pk) is int and",
+        "isinstance(pk, int) and",
+        "tests/unit/test_row_links.py",
+    ),
+    "L2 negative key accepted": (
+        "row_links.py",
+        " and pk >= 0:",
+        ":",
+        "tests/unit/test_row_links.py",
+    ),
+    "L3 replaced reverse ignored": (
+        "row_links.py",
+        " and _main.reverse is STOCK_REVERSE",
+        "",
+        "tests/unit/test_row_links.py",
+    ),
+    "L4 replaced quote ignored": (
+        "row_links.py",
+        " and _main.quote is STOCK_QUOTE",
+        "",
+        "tests/unit/test_row_links.py",
+    ),
+    "L5 link kept after clear_url_caches()": (
+        "row_links.py",
+        "if link is not None and link[0] is get_resolver(urlconf):",
+        "if link is not None:",
+        "tests/unit/test_row_links.py",
+    ),
+    "L6 custom converter accepted": (
+        "row_links.py",
+        "if len(params) != 1 or type(converters.get(params[0])) not in _DIGIT_CONVERTERS:",
+        "if len(params) != 1:",
+        "tests/unit/test_row_links.py",
+    ),
+    "L7 URL regex not checked": (
+        "row_links.py",
+        '        or regex not in {re.escape(before) + group + re.escape(after) + e for e in (r"\\Z", r"\\z")}\n',
+        "",
+        "tests/unit/test_row_links.py",
+    ),
+    "L8 language not in the key": (
+        "row_links.py",
+        "key = (urlconf, prefix, get_language(), *model)",
+        "key = (urlconf, prefix, *model)",
+        "tests/unit/test_row_links.py",
+    ),
+    "L9 script prefix not in the key": (
+        "row_links.py",
+        "key = (urlconf, prefix, get_language(), *model)",
+        "key = (urlconf, get_language(), *model)",
+        "tests/unit/test_row_links.py",
+    ),
+    "L10 first URL not compared with reverse()": (
+        "row_links.py",
+        'if ends is None or f"{ends[0]}{pk}{ends[1]}" != url:',
+        "if ends is None:",
+        "tests/unit/test_row_links.py",
+    ),
+    "L11 another library's patch replaced": (
+        "row_links.py",
+        '        if getattr(fn, "__globals__", None) is not vars(module):\n            return\n',
+        "        pass\n",
+        "tests/unit/test_row_links.py",
+    ),
+    "L12 not installed after a settings-module install": (
+        "__init__.py",
+        "        _install_row_links(late=True)\n        selfcheck.reapply()",
+        "        selfcheck.reapply()",
+        "tests/unit/test_row_links.py",
+    ),
+    "L13 early install of row links alone forgotten": (
+        "__init__.py",
+        "        if _patches or _features:",
+        "        if _patches:",
+        "tests/unit/test_row_links.py",
+    ),
     # --- version gate and startup self-test -------------------------------------
     "G1 untested Django patched anyway": (
         "__init__.py",
@@ -420,7 +499,7 @@ MUTATIONS = {
     ),
     "G3 stock side rendered with fast paths on": (
         "selfcheck.py",
-        "    widgets._ON = dates._ON = numbers._ON = escaping._ON = text._ON = False",
+        "    widgets._ON = dates._ON = numbers._ON = escaping._ON = text._ON = row_links._ON = False",
         "    pass",
         "tests/unit/test_selfcheck.py",
     ),

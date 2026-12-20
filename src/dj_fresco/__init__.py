@@ -28,8 +28,7 @@ def install(
     """Patch Django in place. Idempotent.
 
     features: iterable of "WIDGETS", "DATES", "NUMBERS", "ESCAPING",
-    "TEXT"; default:
-    what settings.DJ_FRESCO enables (pass it explicitly to install before
+    "TEXT", "ROW_LINKS"; default: what settings.DJ_FRESCO enables (pass it explicitly to install before
     settings are configured, e.g. from a settings module).
 
     ignore_test_instrumentation: render widgets on the fast path even while
@@ -46,7 +45,8 @@ def install(
     """
     global _features, _modules_at_install, disabled_reason
     with _patches.lock:
-        if _patches:
+        # ROW_LINKS alone may have nothing to patch yet (see _install_row_links).
+        if _patches or _features:
             return
         _connect_signals()
         _modules_at_install = frozenset(sys.modules)
@@ -80,6 +80,7 @@ def install(
         if "TEXT" in features:
             _install_text()
         _features = features
+        _install_row_links()
         conf.bump_generation()
         from django.apps import apps
 
@@ -95,6 +96,7 @@ def run_self_test():
     from . import selfcheck
 
     with _patches.lock:
+        _install_row_links(late=True)
         return selfcheck.run(_features)
 
 
@@ -104,6 +106,7 @@ def ensure_self_test():
     from . import selfcheck
 
     with _patches.lock:
+        _install_row_links(late=True)
         selfcheck.reapply()
         untested = _features - selfcheck.results.keys()
         if untested:
@@ -125,7 +128,7 @@ def _untested_django():
 def uninstall():
     global _features
     with _patches.lock:
-        from . import dates, escaping, numbers, text, widgets
+        from . import dates, escaping, numbers, row_links, text, widgets
 
         widgets.disable()
         dates._ON = False
@@ -136,6 +139,7 @@ def uninstall():
         _sweep()
         dates.clear()
         numbers.clear()
+        row_links.uninstall()
         _features = frozenset()
         conf.bump_generation()
 
@@ -254,3 +258,14 @@ def _install_text():
     from . import text
 
     text.install(_patches)
+
+
+def _install_row_links(*, late=False):
+    """The admin can't be imported until models are loaded, so an install() from a settings
+    module leaves this to the calls that follow: ensure_self_test() and run_self_test()."""
+    from . import row_links, selfcheck
+
+    if "ROW_LINKS" in _features and not row_links.is_patched():
+        row_links.install(_patches)
+        if late and row_links.is_patched() and selfcheck.results.get("ROW_LINKS", "") is None:
+            del selfcheck.results["ROW_LINKS"]  # recorded while it was off: test it now

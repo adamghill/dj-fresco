@@ -1,6 +1,6 @@
 # 0013. Build admin row links from the first one
 
-Status: Prototype · 2026-12-19 · [#5](https://github.com/adamghill/dj-fresco/pull/5) (draft, on top of [#2](https://github.com/adamghill/dj-fresco/pull/2)), branch [`admin-row-links`](https://github.com/adamghill/dj-fresco/tree/admin-row-links)
+Status: Accepted · 2026-12-19 · [#5](https://github.com/adamghill/dj-fresco/pull/5)
 
 ## Context
 An admin list calls `reverse()` for every row's link, though only the key differs. A faster

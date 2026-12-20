@@ -7,6 +7,7 @@
         "NUMBERS": True,   # number localisation fast path
         "ESCAPING": True,  # escape(), conditional_escape(), mark_safe()
         "TEXT": True,      # truncatechars on ASCII text
+        "ROW_LINKS": True, # the admin changelist's links to each row
         # Switch on under a Django version this release was not tested with:
         "ALLOW_UNTESTED_DJANGO": False,
         # Keep the widget fast path on while the test runner instruments
@@ -21,7 +22,7 @@ file a name resolves to is stamped with it and recomputed when it moves.
 
 from django.conf import settings
 
-FEATURES = ("WIDGETS", "DATES", "NUMBERS", "ESCAPING", "TEXT")
+FEATURES = ("WIDGETS", "DATES", "NUMBERS", "ESCAPING", "TEXT", "ROW_LINKS")
 
 # Django minor versions this release is tested against (tests/unit pass on each).
 # Bump after running the suite on a new release; patch releases are covered by
