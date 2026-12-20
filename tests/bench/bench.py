@@ -28,6 +28,7 @@ from django.contrib.auth import get_user_model
 from django.template import engines
 from django.test import Client
 from django.utils import dateformat, formats, html, timezone
+from django.utils.functional import lazystr
 from django.utils.safestring import SafeString
 
 import dj_fresco
@@ -120,6 +121,13 @@ def main():
 
     radio = forms.RadioSelect(choices=[(i, f"Choice {i}") for i in range(4)])
 
+    lazy_text = lazystr("Book <12>")
+
+    class Rich:
+        def __html__(self):
+            return "<b>"
+
+    rich = Rich()
     cell_class = SafeString(' class="field-name"')
     scale = 0.3 if QUICK else 1
     results = [
@@ -170,6 +178,13 @@ def main():
         compare(
             "format_html, a table cell",
             lambda: html.format_html("<td{}>{}</td>", cell_class, "Book <12>"),
+            int(100000 * scale),
+        ),
+        compare("conditional_escape(int)", lambda: html.conditional_escape(5), int(100000 * scale)),
+        compare("escape(lazy string)", lambda: html.escape(lazy_text), int(100000 * scale)),
+        compare(
+            "conditional_escape(__html__ object)",
+            lambda: html.conditional_escape(rich),
             int(100000 * scale),
         ),
         compare("localize(Decimal)", lambda: formats.localize(d), int(100000 * scale)),

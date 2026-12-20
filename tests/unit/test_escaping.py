@@ -187,23 +187,25 @@ def count_stock_calls():
         yield calls
 
 
-def test_plain_and_safe_strings_never_reach_stock():
+def test_stock_is_never_called():
     with count_stock_calls() as calls:
-        for value in ("<x>", SafeString("<x>")):
-            html.escape(value)
-            html.conditional_escape(value)
-            html.mark_safe(value)
-            html.format_html("<b>{}</b>", value)
+        for value in VALUES.values():
+            for name in NAMES:
+                settled(outcome(lambda n=name, v=value: settled(call(n)(v))))
+            outcome(lambda v=value: html.format_html("<b>{}</b>", v))
         engines["django"].from_string("{{ a }}").render({"a": "<a>"})
     assert calls == []
 
 
 @pytest.mark.parametrize("name", NAMES)
-@pytest.mark.parametrize("key", ["str subclass", "str with __html__", "lazy str", "int", "None"])
-def test_other_types_go_to_stock(name, key):
-    with count_stock_calls() as calls:
-        call(name)(VALUES[key])
-    assert calls
+def test_lazy_strings_are_evaluated_as_late_as_in_stock(name):
+    def run():
+        seen = []
+        result = call(name)(lazy(lambda: seen.append(1) or "<x>", str)())
+        before = len(seen)
+        return before, str(result), len(seen)
+
+    assert_same_as_stock(run)
 
 
 # --- looking like Django's functions ------------------------------------------------
@@ -215,7 +217,11 @@ def test_a_replaced_function_is_used(name):
 
     def run():
         with mock.patch.object(html, name, return_value=SafeString("replaced")):
-            return html.format_html("<b>{}</b>", "<x>"), html.conditional_escape("<x>")
+            return [
+                html.format_html("<b>{}</b>", "<x>"),
+                html.conditional_escape("<x>"),
+                html.conditional_escape(5),
+            ]
 
     assert_same_as_stock(run)
 

@@ -287,7 +287,7 @@ MUTATIONS = {
     "E1 str subclass accepted by conditional_escape": (
         "escaping.py",
         "        if t is str:\n            return django_html.escape(text)",
-        "        if isinstance(text, str):\n            return django_html.escape(text)",
+        "        if isinstance(text, str) and not isinstance(text, SafeString):\n            return django_html.escape(text)",
         "tests/unit/test_escaping.py",
     ),
     "E2 str subclass accepted by mark_safe": (
@@ -298,20 +298,50 @@ MUTATIONS = {
     ),
     "E3 replaced django.utils.html.escape ignored": (
         "escaping.py",
-        "            return django_html.escape(text)",
-        "            return escape(text)",
+        "        if t is str:\n            return django_html.escape(text)",
+        "        if t is str:\n            return escape(text)",
         "tests/unit/test_escaping.py",
     ),
     "E4 escape keeps an already safe string": (
         "escaping.py",
-        "        return SafeString(html.escape(text))",
-        "        return text if t is SafeString else SafeString(html.escape(text))",
+        "            return SafeString(html.escape(text))",
+        "            return text if t is SafeString else SafeString(html.escape(text))",
         "tests/unit/test_escaping.py",
     ),
     "E5 replacements not named after stock": (
         "escaping.py",
         "    return lambda fn: functools.update_wrapper(fn, stock)",
         "    return lambda fn: fn",
+        "tests/unit/test_escaping.py",
+    ),
+    "E6 lazy string escaped at once": (
+        "escaping.py",
+        "            return _LAZY_ESCAPE(text)",
+        "            return _ESCAPE(text)",
+        "tests/unit/test_escaping.py",
+    ),
+    "E7 lazy string marked safe at once": (
+        "escaping.py",
+        "            return _LAZY_MARK_SAFE(s)",
+        "            return _MARK_SAFE(s)",
+        "tests/unit/test_escaping.py",
+    ),
+    "E8 lazy string not evaluated by conditional_escape": (
+        "escaping.py",
+        "            text = str(text)",
+        "            pass",
+        "tests/unit/test_escaping.py",
+    ),
+    "E9 __html__ ignored by conditional_escape": (
+        "escaping.py",
+        '        if hasattr(text, "__html__"):',
+        "        if False:",
+        "tests/unit/test_escaping.py",
+    ),
+    "E10 other types escaped without django.utils.html.escape": (
+        "escaping.py",
+        "            return text.__html__()  # ty: ignore[not-callable]\n        return django_html.escape(text)",
+        "            return text.__html__()  # ty: ignore[not-callable]\n        return escape(text)",
         "tests/unit/test_escaping.py",
     ),
     # --- version gate and startup self-test -------------------------------------
