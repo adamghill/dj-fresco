@@ -7,6 +7,9 @@ exceptions. Anything the fast path can't prove identical falls back to stock. A 
 guesses wrong is a correctness bug, not a performance bug. Sibling project: `../dj-mint` (same
 conventions).
 
+Decisions are in `docs/adr/` (index: `docs/adr/README.md`). Check it for rejected ideas before
+proposing a new approach; a new decision, or a rejected or deferred idea, gets an ADR.
+
 Conventions: `../django-lib-conventions/docs/conventions.md`, plus dj-overdrive's layer (`../dj-overdrive/docs/conventions.md`), which is stricter.
 
 **Scope: leave the engine to django-rusty-templates.**
