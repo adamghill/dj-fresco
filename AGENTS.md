@@ -46,7 +46,8 @@ just test                     # pytest tests/unit, ~25s: differential + fuzz, in
 just fuzz                     # HYPOTHESIS_PROFILE=thorough: 50x examples (helpers.examples())
 just mutations [M1 D3 ...]    # ci/mutation_check.py: reintroduce known bugs, all must be killed
 just bench [--quick]          # tests/bench/bench.py: stock vs fast, same process, outputs checked equal
-just bench-engines            # tests/bench/engines.py: stock vs dj-fresco vs django-rusty-templates
+just bench-engines-setup      # the other template engines, a venv each in .cache/engines/ (builds two from source)
+just bench-engines            # tests/bench/engines.py: stock vs dj-fresco vs those engines, outputs checked
 just matrix [-s tests-3.13]   # the python x django matrix via nox + uv
 just lint                     # ruff check + format --check; `just fmt` fixes
 just type                     # ty on src/ (tests are left out)
