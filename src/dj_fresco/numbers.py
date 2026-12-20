@@ -5,10 +5,10 @@ cached the three separators for the active language, the replacement reads
 them straight from Django's own `formats._format_cache` (the same dict lookup
 `get_format()` ends in). A missing entry goes to stock, which fills the cache.
 
-`numberformat.format()` is replaced only for the non-grouping case of an
-exact `Decimal`, `float` or `int`: step for step the stock algorithm, with the
-per-call `Decimal("0.0..1")` cutoff hoisted into a cache. Grouping, huge
-exponents, non-finite values and every other input go to stock.
+`numberformat.format()` is replaced for an exact `Decimal`, `float` or `int`:
+step for step the stock algorithm, with the per-call `Decimal("0.0..1")` cutoff
+hoisted into a cache, and digits grouped by slicing instead of one at a time.
+Huge exponents, non-finite values and every other input go to stock.
 
 `number_format` re-checks that `get_format` is still the stock one (tests mock
 it) and looks `numberformat.format` up at call time, as stock does.
@@ -16,6 +16,7 @@ it) and looks `numberformat.format` up at call time, as stock does.
 
 import threading
 from decimal import Decimal
+from typing import Any
 
 from django.conf import settings
 from django.utils import formats, numberformat
@@ -85,6 +86,31 @@ def _cutoff(decimal_pos):
     return c
 
 
+def _can_group(grouping, thousand_sep):
+    t = type(grouping)
+    return type(thousand_sep) is str and (
+        t is int or (t is tuple and grouping != () and all(type(size) is int for size in grouping))
+    )
+
+
+def _group(digits: str, grouping: Any, sep: str) -> str:
+    """Group from the right. A tuple gives each group's size, e.g. (3, 2, 0): after the last
+    size, or at a 0, the previous size repeats. A size that isn't positive ends the grouping."""
+    sizes: Any = list(grouping[::-1]) if type(grouping) is tuple else [grouping]
+    size: Any = sizes.pop()
+    parts = []
+    end = len(digits)
+    while end > size > 0:
+        parts.append(digits[end - size : end])
+        end -= size
+        if sizes:
+            size = sizes.pop() or size
+    if not parts:
+        return digits
+    parts.append(digits[:end])
+    return sep.join(parts[::-1])
+
+
 def format(  # noqa: A001 - replaces django.utils.numberformat.format
     number,
     decimal_sep,
@@ -104,14 +130,14 @@ def format(  # noqa: A001 - replaces django.utils.numberformat.format
     use_grouping = use and settings.USE_THOUSAND_SEPARATOR
     use_grouping = use_grouping or force_grouping
     use_grouping = use_grouping and grouping != 0
-    if use_grouping or not (
+    if (use_grouping and not _can_group(grouping, thousand_sep)) or not (
         decimal_pos is None or (type(decimal_pos) is int and 0 <= decimal_pos <= 64)
     ):
         return STOCK_NF_FORMAT(
             number, decimal_sep, decimal_pos, grouping, thousand_sep, force_grouping, use_l10n
         )
     if t is int:
-        if not decimal_pos:
+        if not decimal_pos and not use_grouping:
             return mark_safe(number)  # noqa: S308 - stock numberformat.format does the same
         str_number = str(number)
     elif t is float:
@@ -149,6 +175,8 @@ def format(  # noqa: A001 - replaces django.utils.numberformat.format
     if decimal_pos is not None:
         dec_part += "0" * (decimal_pos - len(dec_part))
     dec_part = dec_part and decimal_sep + dec_part
+    if use_grouping:
+        int_part = _group(int_part, grouping, thousand_sep)
     return sign + int_part + dec_part
 
 
