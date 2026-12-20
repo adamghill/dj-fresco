@@ -267,14 +267,38 @@ MUTATIONS = {
     ),
     "N3 grouping ignored": (
         "numbers.py",
-        "    if use_grouping or not (",
-        "    if not (",
+        "    if use_grouping:\n        int_part =",
+        "    if False:\n        int_part =",
         "tests/unit/test_numbers.py",
     ),
     "N4 decimal_pos truncation lost": (
         "numbers.py",
         "            dec_part = dec_part[:decimal_pos]",
         "            pass",
+        "tests/unit/test_numbers.py",
+    ),
+    "N5 uneven groups not followed": (
+        "numbers.py",
+        "            size = sizes.pop() or size",
+        "            sizes.pop()",
+        "tests/unit/test_numbers.py",
+    ),
+    "N6 0 ends the grouping instead of repeating": (
+        "numbers.py",
+        "            size = sizes.pop() or size",
+        "            size = sizes.pop()",
+        "tests/unit/test_numbers.py",
+    ),
+    "N7 grouped integer returned ungrouped": (
+        "numbers.py",
+        "        if not decimal_pos and not use_grouping:",
+        "        if not decimal_pos:",
+        "tests/unit/test_numbers.py",
+    ),
+    "N8 unusual grouping or separator accepted": (
+        "numbers.py",
+        "    if (use_grouping and not _can_group(grouping, thousand_sep)) or not (",
+        "    if not (",
         "tests/unit/test_numbers.py",
     ),
     "P1 callable per-field errors not detected": (

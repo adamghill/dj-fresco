@@ -77,6 +77,7 @@ def main():
 
     aware = timezone.localtime(dt.datetime(2026, 3, 8, 7, 30, 15, tzinfo=dt.UTC))
     d = Decimal("12345.67")
+    big = Decimal("1234567.89")
     cb = forms.CheckboxInput({"class": "action-select", "aria-label": "Select this object"})
     ti = forms.TextInput({"class": "vTextField", "maxlength": 100})
 
@@ -166,6 +167,16 @@ def main():
             int(100000 * scale),
         ),
         compare("localize(Decimal)", lambda: formats.localize(d), int(100000 * scale)),
+        compare(
+            "number_format(int), grouped",
+            lambda: formats.number_format(1234567, force_grouping=True),
+            int(100000 * scale),
+        ),
+        compare(
+            "number_format(Decimal, 2), grouped",
+            lambda: formats.number_format(big, 2, force_grouping=True),
+            int(100000 * scale),
+        ),
         compare(
             "number_format(Decimal, 2)", lambda: formats.number_format(d, 2), int(100000 * scale)
         ),

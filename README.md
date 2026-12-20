@@ -137,9 +137,9 @@ raises exactly as stock does.
 
 `formats.number_format` reads the three separators straight from Django's
 `_format_cache`. That is the lookup `get_format()` ends in. When the cache has no entry,
-stock runs and fills it. `numberformat.format` takes a direct path for non-grouping exact
+stock runs and fills it. `numberformat.format` takes a direct path for exact
 `Decimal`/`float`/`int`; the algorithm is stock's, step for step, with the cutoff `Decimal`
-cached. Grouping, non-finite values, exponent floats and huge values all go to stock.
+cached and digits grouped by slicing. Non-finite values, exponent floats and huge values all go to stock.
 The gain here is small.
 
 ## Switches
@@ -276,9 +276,7 @@ skipped unless it is installed.
   to stock at stock speed. Calling `cached.Loader.reset()` by hand without
   `file_changed` is still not noticed.
 - Not covered yet: `ClearableFileInput`, `MultiWidget`, the admin's related-object wrapper,
-  non-empty error lists, the Jinja2 renderer, `floatformat`, and
-  grouping in `numberformat` (`localize(Decimal)` with grouping is slightly slower than stock
-  today: it checks, then falls back).
+  non-empty error lists, the Jinja2 renderer, and `floatformat`.
 
 ## License
 

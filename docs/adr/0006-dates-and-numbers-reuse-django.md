@@ -14,7 +14,9 @@ active language, and dates also on time zones, which are easy to copy wrongly.
 - Timezone characters (`e I O T Z r`) always go to stock.
 - Number separators are read from Django's `_format_cache`, not from a second cache. If an entry
   is missing, stock runs and fills it.
-- Numbers with grouping go to stock.
+- Digits are grouped by slicing, not one at a time, and follow stock's rules for uneven groups such as
+  `(3, 2, 0)`. An unusual grouping or separator type goes to stock. (Until 2026-12-20 all grouping
+  did.)
 - Caches are bounded and hold format strings and separators, never request data.
 
 ## Consequences
@@ -23,15 +25,13 @@ active language, and dates also on time zones, which are easy to copy wrongly.
   changelist.
 - `_format_cache` is private and Django rebinds it, so it is read through the module on each call.
 
-## Open: grouped numbers are slower than stock
-With `USE_THOUSAND_SEPARATOR` on, a grouped number pays for the check and then falls back.
-Measured on 2026-12-19 (Django 6.1.4, Python 3.14.2, best of 15 rounds):
+## Grouped numbers
+Grouped numbers used to pay for the checks and then fall back, at 0.95x to 0.97x of stock. Measured on
+2026-12-20 with `USE_THOUSAND_SEPARATOR` on (Django 6.1.4, Python 3.14.2, best of 15 rounds):
 
 | call | stock | dj-fresco |
 |---|---:|---:|
-| `localize(1234567)` | 1960 ns | 2058 ns (0.95x) |
-| `number_format(Decimal("1234567.89"), 2)` | 2964 ns | 3069 ns (0.97x) |
-
-The shared conventions allow a case slower than stock only with a person's sign-off, an ADR and a
-benchmark case allowed by name. This one has no recorded sign-off and no benchmark case. The choices are
-to accept it that way, add a grouping fast path, or drop `NUMBERS`.
+| `localize(1234567)` | 1992 ns | 1459 ns (1.37x) |
+| `localize(1234567.5)` | 2494 ns | 1753 ns (1.42x) |
+| `localize(123)` | 1689 ns | 1175 ns (1.44x) |
+| `number_format(Decimal("1234567.89"), 2)` | 2915 ns | 2078 ns (1.40x) |

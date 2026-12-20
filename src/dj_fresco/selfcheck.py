@@ -271,4 +271,11 @@ def _number_cases():
                     lambda v=v, p=pos: numberformat.format(v, ".", p, 3, ",", force_grouping=False),
                 )
             )
+            cases += [
+                (
+                    f"numberformat.format({v!r}, {pos}), groups of {g}",
+                    lambda v=v, p=pos, g=g: numberformat.format(v, ".", p, g, ",", True),
+                )
+                for g in (3, (3, 2, 0))
+            ]
     return cases
