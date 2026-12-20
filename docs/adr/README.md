@@ -29,3 +29,4 @@ docstrings and the PRs.
 | 0010 | [Plain strings skip the lazy-string check when escaping](0010-escaping-skips-the-lazy-check.md) | Prototype ([#2](https://github.com/adamghill/dj-fresco/pull/2)) |
 | 0011 | [Speedups measured and not built](0011-speedups-not-built.md) | Rejected |
 | 0012 | [Truncate ASCII text with a slice](0012-truncate-ascii-with-a-slice.md) | Prototype ([#3](https://github.com/adamghill/dj-fresco/pull/3)) |
+| 0013 | [Build admin row links from the first one](0013-build-admin-row-links-from-the-first.md) | Prototype ([#5](https://github.com/adamghill/dj-fresco/pull/5)) |

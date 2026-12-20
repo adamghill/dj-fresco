@@ -24,7 +24,8 @@ without new numbers. The factors are for whole admin pages, on top of the other 
   faster when the shortcut applies, but 0.67x to 0.75x when it falls back (URLs that need quoting,
   custom converters, default arguments), which breaks "never slower than stock". The admin half
   alone gives 1.02x to 1.04x. The prototype matched stock in Django's own suite; it is on the
-  local branch `row-links`, not pushed.
+  local branch `row-links`, not pushed. A narrower design that leaves `reverse()` alone replaced it:
+  [0013](0013-build-admin-row-links-from-the-first.md).
 
 ## Consequences
 - Measure again if Django's code changes, or if a profile of a real page points at one of these.
