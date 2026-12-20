@@ -34,7 +34,7 @@ than in any other feature.
 - Project code that imported `escape` before dj-fresco was installed keeps stock's.
 - The three functions join the list to re-audit for each Django release.
 
-## Open: one case is slower than stock
+## One case is slower than stock, and accepted
 Measured on 2026-12-20 (Django 6.1.4, Python 3.14.2, best of 15 rounds):
 
 | call | stock | dj-fresco |
@@ -50,7 +50,7 @@ Measured on 2026-12-20 (Django 6.1.4, Python 3.14.2, best of 15 rounds):
 | `mark_safe(lazy string)` | 480 ns | 204 ns (2.35x) |
 
 Objects with `__html__` are mostly forms and form fields, which take far longer to render than the
-24 ns lost. The shared conventions still need a person's sign-off for it. Its benchmark case is
+24 ns lost. The maintainer accepted this on 2026-12-20. Its benchmark case is
 `conditional_escape(__html__ object)`.
 
 ## Alternatives considered
