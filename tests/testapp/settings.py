@@ -22,24 +22,24 @@ def configure(installed_apps, **extra):
                 "run them in separate pytest invocations"
             )
         return
-    settings.configure(
-        DEBUG=False,
-        DATABASES={
+    options = {
+        "DEBUG": False,
+        "DATABASES": {
             "default": {
                 "ENGINE": "django.db.backends.sqlite3",
                 "NAME": "file:djfresco?mode=memory&cache=shared",
             }
         },
-        INSTALLED_APPS=list(installed_apps),
-        MIDDLEWARE=[
+        "INSTALLED_APPS": list(installed_apps),
+        "MIDDLEWARE": [
             "django.contrib.sessions.middleware.SessionMiddleware",
             "django.middleware.common.CommonMiddleware",
             "django.middleware.csrf.CsrfViewMiddleware",
             "django.contrib.auth.middleware.AuthenticationMiddleware",
             "django.contrib.messages.middleware.MessageMiddleware",
         ],
-        ROOT_URLCONF="testapp.urls",
-        TEMPLATES=[
+        "ROOT_URLCONF": "testapp.urls",
+        "TEMPLATES": [
             {
                 "BACKEND": "django.template.backends.django.DjangoTemplates",
                 "DIRS": [HERE / "templates"],
@@ -53,17 +53,17 @@ def configure(installed_apps, **extra):
                 },
             }
         ],
-        USE_TZ=True,
-        TIME_ZONE="America/Chicago",
-        USE_I18N=True,
-        LANGUAGE_CODE="en-us",
-        SECRET_KEY="x",
-        STATIC_URL="/static/",
-        ALLOWED_HOSTS=["*"],
-        DEFAULT_AUTO_FIELD="django.db.models.BigAutoField",
-        PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
-        **extra,
-    )
+        "USE_TZ": True,
+        "TIME_ZONE": "America/Chicago",
+        "USE_I18N": True,
+        "LANGUAGE_CODE": "en-us",
+        "SECRET_KEY": "x",
+        "STATIC_URL": "/static/",
+        "ALLOWED_HOSTS": ["*"],
+        "DEFAULT_AUTO_FIELD": "django.db.models.BigAutoField",
+        "PASSWORD_HASHERS": ["django.contrib.auth.hashers.MD5PasswordHasher"],
+    }
+    settings.configure(**{**options, **extra})
     django.setup()
 
 

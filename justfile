@@ -32,10 +32,14 @@ bench *ARGS:
     .venv/bin/python -m compileall -q src tests .venv/lib > /dev/null
     env -u PYTHONDONTWRITEBYTECODE .venv/bin/python tests/bench/bench.py {{ ARGS }}
 
-# Stock vs dj-fresco vs django-rusty-templates (optional; see tests/bench/engines.py)
-bench-engines:
+# Install the other template engines, each in its own venv under .cache/engines/
+bench-engines-setup *ARGS:
+    .venv/bin/python tests/bench/engines.py --setup {{ ARGS }}
+
+# Stock vs dj-fresco vs other template engines (those installed by bench-engines-setup)
+bench-engines *ARGS:
     .venv/bin/python -m compileall -q src tests .venv/lib > /dev/null
-    env -u PYTHONDONTWRITEBYTECODE .venv/bin/python tests/bench/engines.py
+    env -u PYTHONDONTWRITEBYTECODE .venv/bin/python tests/bench/engines.py {{ ARGS }}
 
 # Lint Python
 lint:

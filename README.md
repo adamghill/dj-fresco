@@ -290,8 +290,32 @@ backend. dj-fresco doesn't try to do that job, and the two don't interfere with 
   through rusty, so dj-fresco falls back to stock there; rusty can't render Django's bundled
   form templates yet.
 
-`just bench-engines` times stock Django, dj-fresco and rusty side by side, with rusty's column
-skipped unless it is installed.
+### Compared with other template engines
+
+As of 2026-12-19, with Django 6.1.4 and Python 3.14.2 on an Apple M1 Pro. Times are the best of 9
+rounds, in ms, and vary by up to about 10% between runs. These projects change quickly, so run
+`just bench-engines-setup` and `just bench-engines` for current numbers.
+
+| engine | 8-field form | admin list, 100 rows | admin list, editable, 50 rows | admin form with inlines | ordinary page, 50 rows |
+|---|---:|---:|---:|---:|---:|
+| stock Django | 1.29 | 16.3 | 58.0 | 13.4 | 1.39 |
+| dj-fresco | 0.29 | 11.2 | 23.3 | 7.9 | 1.13 |
+| [LilyFirefly/django-rusty-templates](https://github.com/LilyFirefly/django-rusty-templates) | fails | fails | fails | fails | 0.73 |
+| [jefftriplett/django-rusty-templates-agentic](https://github.com/jefftriplett/django-rusty-templates-agentic) | 0.42 | 13.7 | 42.7 | 8.4 | 0.39 |
+| jefftriplett/django-rusty-templates-agentic + dj-fresco | 0.30 | 9.9 | 22.9 | 6.0 | 0.39 |
+| [oliverhaas/django-templates-cythonized](https://github.com/oliverhaas/django-templates-cythonized) | 0.48 | 11.2 | 27.8 | 7.4 | 0.85 |
+| oliverhaas/django-templates-cythonized + dj-fresco | 0.29 | 9.8 | 24.7 | 7.9 | 0.67 |
+| [pallets/jinja](https://github.com/pallets/jinja), templates rewritten | | | | | 0.99 |
+| [mitsuhiko/minijinja](https://github.com/mitsuhiko/minijinja), templates rewritten | | | | | 0.91 |
+
+- The HTML equals stock's in every case that renders. LilyFirefly/django-rusty-templates doesn't
+  support custom tags, `{% with %}` or `stringformat` yet, which forms and the admin need.
+- Alone, oliverhaas/django-templates-cythonized also uses its own form renderer, and
+  jefftriplett/django-rusty-templates-agentic renders forms through `TemplatesSetting`. With
+  dj-fresco, forms use Django's default renderer.
+- Versions: LilyFirefly/django-rusty-templates `a92fc82`,
+  jefftriplett/django-rusty-templates-agentic 2026.12.2,
+  oliverhaas/django-templates-cythonized `f7b8d37`, pallets/jinja 3.1.6, mitsuhiko/minijinja 3.1.0.
 
 ## Known limitations and risks
 
