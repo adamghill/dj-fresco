@@ -16,10 +16,11 @@ renders.
 
 import datetime
 from decimal import Decimal
+from typing import Any
 
 from django.apps import apps
 
-from . import conf, dates, escaping, numbers, text, widgets
+from . import conf, dates, escaping, numbers, row_links, text, widgets
 
 # feature -> None (passed, or off for another reason so not tested), or a
 # description of the first differing case. Kept for the life of the process.
@@ -38,6 +39,7 @@ def run(features):
         "NUMBERS": _number_cases,
         "ESCAPING": _escaping_cases,
         "TEXT": _text_cases,
+        "ROW_LINKS": _row_link_cases,
     }
     switches = {
         "WIDGETS": _widgets_switch,
@@ -45,6 +47,7 @@ def run(features):
         "NUMBERS": _module_switch(numbers),
         "ESCAPING": _module_switch(escaping),
         "TEXT": _module_switch(text),
+        "ROW_LINKS": _module_switch(row_links),
     }
     for feature in conf.FEATURES:
         if feature not in features:
@@ -81,7 +84,13 @@ def _first_difference(cases):
     return None
 
 
-_MODULES = {"DATES": dates, "NUMBERS": numbers, "ESCAPING": escaping, "TEXT": text}
+_MODULES = {
+    "DATES": dates,
+    "NUMBERS": numbers,
+    "ESCAPING": escaping,
+    "TEXT": text,
+    "ROW_LINKS": row_links,
+}
 
 
 def _disable(feature, failure):
@@ -110,13 +119,13 @@ def _module_switch(module):
 
 
 def _all_off():
-    saved = (widgets._ON, dates._ON, numbers._ON, escaping._ON, text._ON)
-    widgets._ON = dates._ON = numbers._ON = escaping._ON = text._ON = False
+    saved = (widgets._ON, dates._ON, numbers._ON, escaping._ON, text._ON, row_links._ON)
+    widgets._ON = dates._ON = numbers._ON = escaping._ON = text._ON = row_links._ON = False
     return saved
 
 
 def _restore(saved):
-    widgets._ON, dates._ON, numbers._ON, escaping._ON, text._ON = saved
+    widgets._ON, dates._ON, numbers._ON, escaping._ON, text._ON, row_links._ON = saved
 
 
 def _outcome(fn):
@@ -316,3 +325,33 @@ def _text_cases():
         for n in (0, 1, 5, 19, 100)
         for t in (None, "", "...", "[%(truncated_text)s]")
     ]
+
+
+def _row_link_cases():
+    from types import SimpleNamespace
+
+    from django.contrib.admin.views.main import ChangeList
+    from django.urls import get_urlconf, include, path, set_urlconf
+
+    def view(request):
+        raise NotImplementedError
+
+    class Urls:
+        model = [path("<path:object_id>/change/", view, name="app_model_change")]
+        urlpatterns = [path("admin/", include(([path("app/model/", include(model))], "admin")))]
+
+    changelist: Any = object.__new__(ChangeList)
+    changelist.pk_attname = "id"
+    changelist.opts = SimpleNamespace(app_label="app", model_name="model")
+    changelist.model_admin = SimpleNamespace(admin_site=SimpleNamespace(name="admin"))
+
+    def link(pk):
+        previous = get_urlconf()
+        set_urlconf(Urls)  # the project's urls must not be imported this early
+        try:
+            return changelist.url_for_result(SimpleNamespace(id=pk))
+        finally:
+            set_urlconf(previous)
+
+    # The first call works the link out and the second uses it.
+    return [(f"url_for_result({pk!r})", lambda pk=pk: link(pk)) for pk in (1, 20, 0, -1, "a_b/c")]

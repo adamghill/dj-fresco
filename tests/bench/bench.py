@@ -123,6 +123,15 @@ def main():
 
     radio = forms.RadioSelect(choices=[(i, f"Choice {i}") for i in range(4)])
 
+    from types import SimpleNamespace
+
+    from django.contrib import admin
+    from django.contrib.admin.views.main import ChangeList
+
+    links = object.__new__(ChangeList)
+    links.opts, links.pk_attname, links.model_admin = Item._meta, "id", admin.site._registry[Item]
+    int_row, text_row = SimpleNamespace(id=1234), SimpleNamespace(id="ab_12")
+
     lazy_text = lazystr("Book <12>")
 
     class Rich:
@@ -199,6 +208,16 @@ def main():
         compare(
             "Truncator.chars(80), accented text",
             lambda: Truncator(accented).chars(80),
+            int(20000 * scale),
+        ),
+        compare(
+            "changelist row link, integer key",
+            lambda: links.url_for_result(int_row),
+            int(20000 * scale),
+        ),
+        compare(
+            "changelist row link, text key (stock)",
+            lambda: links.url_for_result(text_row),
             int(20000 * scale),
         ),
         compare("localize(Decimal)", lambda: formats.localize(d), int(100000 * scale)),

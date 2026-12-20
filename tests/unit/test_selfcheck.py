@@ -12,7 +12,14 @@ import dj_fresco
 from dj_fresco import dates, numbers, selfcheck, widgets
 
 TEXT = "django/forms/widgets/text.html"
-PASSED = {"WIDGETS": None, "DATES": None, "NUMBERS": None, "ESCAPING": None, "TEXT": None}
+PASSED = {
+    "WIDGETS": None,
+    "DATES": None,
+    "NUMBERS": None,
+    "ESCAPING": None,
+    "TEXT": None,
+    "ROW_LINKS": None,
+}
 
 
 @pytest.fixture(autouse=True)

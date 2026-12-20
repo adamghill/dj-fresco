@@ -81,15 +81,21 @@ def test_enabled_false_is_a_no_op():
 
 
 def test_per_feature_switches():
-    with override_settings(
-        DJ_FRESCO={"WIDGETS": False, "NUMBERS": False, "ESCAPING": False, "TEXT": False}
-    ):
+    off = dict.fromkeys(["WIDGETS", "NUMBERS", "ESCAPING", "TEXT", "ROW_LINKS"], False)
+    with override_settings(DJ_FRESCO=off):
         assert dj_fresco.stats()["features"] == ["DATES"]
         assert widgets_mod.Widget.__dict__["render"] is widgets._STOCK_WIDGET_RENDER
         assert dateformat.format is dates.format
         assert formats.number_format is numbers.STOCK_NUMBER_FORMAT
         assert html.escape is escaping.STOCK_ESCAPE
-    assert dj_fresco.stats()["features"] == ["DATES", "ESCAPING", "NUMBERS", "TEXT", "WIDGETS"]
+    assert dj_fresco.stats()["features"] == [
+        "DATES",
+        "ESCAPING",
+        "NUMBERS",
+        "ROW_LINKS",
+        "TEXT",
+        "WIDGETS",
+    ]
 
 
 def test_replacements_left_behind_behave_as_stock():

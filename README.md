@@ -162,6 +162,17 @@ count towards the length; ASCII has none. The "…" suffix, its translations and
 are still worked out by Django's own functions. Text with any non-ASCII character goes to stock,
 and so do `truncatechars_html` and `truncatewords`.
 
+### 6. Admin row links (`ROW_LINKS`)
+
+Every row of an admin list links to its change page, and stock calls `reverse()` for each link.
+`ChangeList.url_for_result()` now works out the text before and after the key once, then puts
+each row's key between them. `reverse()` and `{% url %}` aren't touched.
+
+This applies to non-negative integer keys when the change page's URL is a `path()` with one of
+Django's `int`, `str`, `slug` or `path` converters, as it is in a stock admin. Other keys (text,
+UUIDs), other URL patterns and a replaced `reverse` go to `reverse()` as before. An admin that
+overrides `url_for_result()` keeps its own version.
+
 ## Switches
 
 ```python
@@ -172,6 +183,7 @@ DJ_FRESCO = {
     "NUMBERS": True,
     "ESCAPING": True,
     "TEXT": True,
+    "ROW_LINKS": True,
     "IGNORE_TEST_INSTRUMENTATION": False,
     "ALLOW_UNTESTED_DJANGO": False,  # True: switch on under an untested Django version
 }
