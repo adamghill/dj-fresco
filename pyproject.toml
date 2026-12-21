@@ -32,6 +32,7 @@ classifiers = [
 Homepage = "https://github.com/adamghill/dj-fresco"
 Source = "https://github.com/adamghill/dj-fresco"
 Issues = "https://github.com/adamghill/dj-fresco/issues"
+Changelog = "https://github.com/adamghill/dj-fresco/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 dev = [
