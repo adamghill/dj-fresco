@@ -10,7 +10,7 @@ conventions).
 Decisions are in `docs/adr/` (index: `docs/adr/README.md`). Check it for rejected ideas before
 proposing a new approach; a new decision, or a rejected or deferred idea, gets an ADR.
 
-Conventions: `../django-lib-conventions/docs/conventions.md`, plus dj-overdrive's layer (`../dj-overdrive/docs/conventions.md`), which is stricter.
+Conventions: `../django-lib-conventions/docs/conventions.md`, plus dj-bebop's layer (`../dj-bebop/docs/conventions.md`), which is stricter.
 
 **Scope: leave the engine to django-rusty-templates.**
 [django-rusty-templates](https://github.com/LilyFirefly/django-rusty-templates) is reimplementing
@@ -27,7 +27,7 @@ raise/catch for objects without `__getitem__`. It is 30-40% faster per attribute
 isolation, but real pages (allauth, crispy, tables2, admin) showed no gain: most lookups hit
 the context, dicts or `BoundField`. It would also copy a core function that differs in 5.2.
 
-Prototyped on dj-overdrive's eight admin pages (2026-12-18), each alone on top of the other fast
+Prototyped on dj-bebop's eight admin pages (2026-12-18), each alone on top of the other fast
 paths, and not built:
 
 - Copying form fields and widgets without `copy.copy` (`__deepcopy__`): 1.00-1.03x.
