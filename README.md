@@ -1,5 +1,7 @@
 # dj-fresco
 
+[![PyPI](https://img.shields.io/pypi/v/dj-fresco)](https://pypi.org/project/dj-fresco/)
+
 Faster rendering for Django's UI layer, with output byte-identical to stock Django.
 
 dj-fresco does **not** replace the template engine. It patches a few hot pieces in place:
@@ -8,10 +10,8 @@ get faster without code changes.
 
 ## Getting started
 
-dj-fresco isn't on PyPI yet, so install it from GitHub:
-
 ```bash
-pip install git+https://github.com/adamghill/dj-fresco.git
+pip install dj-fresco      # or: uv add dj-fresco
 ```
 
 ```python
@@ -23,7 +23,7 @@ INSTALLED_APPS = [
 
 That's the only setup. Each fast path can be turned off: see [Switches](#switches).
 
-**Prototype.** CI runs the tests on Python 3.11 to 3.14 with Django 5.2, 6.0 and 6.1. With
+**Alpha.** CI runs the tests on Python 3.11 to 3.14 with Django 5.2, 6.0 and 6.1. With
 dj-fresco installed, Django's own test suite has no failures that stock doesn't also have, on
 5.2.20, 6.0.11 and 6.1.4.
 
