@@ -1,0 +1,5 @@
+# Dotted test names allowed to fail under dj_fresco while passing stock.
+# A timing test for XML parsing, which fails on stock too when the machine is busy (and the
+# suite's own parallel workers keep it busy). It calls no dj_fresco code: checked with
+# sys.setprofile on Django 5.2 and 6.0.
+serializers.test_deserialization.TestDeserializer.test_crafted_xml_performance
