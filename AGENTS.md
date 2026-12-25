@@ -56,7 +56,7 @@ just build                    # sdist and wheel into dist/
 just test-django-suite [mods] # Django's own suite with dj_fresco installed (ci/djfresco_sqlite.py)
 ```
 
-Release: bump `version` in `pyproject.toml` (the only place it lives), then push a `vX.Y.Z` tag;
+Release: bump `version` in `pyproject.toml` (the only place it lives), then push a `X.Y.Z` tag;
 `.github/workflows/release.yml` publishes to PyPI with trusted publishing.
 
 - Benchmarks: run with `env -u PYTHONDONTWRITEBYTECODE` after `compileall`; `just bench` does both.
