@@ -23,7 +23,7 @@ INSTALLED_APPS = [
 
 That's the only setup. Each fast path can be turned off: see [Switches](#switches).
 
-**Prototype.** CI runs the tests on Python 3.11 to 3.14 with Django 5.2, 6.0 and 6.1. With
+**Prototype.** CI runs the tests on Python 3.11 to 3.15 with Django 5.2, 6.0 and 6.1. With
 dj-fresco installed, Django's own test suite has no failures that stock doesn't also have, on
 5.2.20, 6.0.11 and 6.1.4.
 
