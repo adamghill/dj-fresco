@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0
+
 First release: faster rendering for Django's forms, admin and templates, with output
 byte-identical to stock Django.
 

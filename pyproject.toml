@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dj-fresco"
-version = "0.0.1"
+version = "0.1.0"
 description = "Byte-identical fast paths for Django's UI layer: widget rendering, date and number formatting. Same templates, fewer microseconds."
 readme = "README.md"
 requires-python = ">=3.11"
