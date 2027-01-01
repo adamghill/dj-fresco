@@ -235,7 +235,7 @@ dev = [
     { name = "jinja2" },
     { name = "nox" },
     { name = "pyinstrument" },
-    { name = "pytest" },
+    { name = "pytest", specifier = ">=9" },
     { name = "pytest-cov" },
     { name = "pytest-django", specifier = ">=4.9" },
     { name = "ruff" },
